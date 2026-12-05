@@ -621,6 +621,7 @@ vi.mock('react-i18next', () => ({
         'common.cancel': 'Cancel',
         'common.delete': 'Delete',
         'common.archive': 'Archive',
+        'common.unknown': 'Unknown',
         'common.delete_permanently': 'Delete Permanently',
         'common.delete_success': 'Deleted successfully',
         'common.error': 'Error',
@@ -1007,6 +1008,23 @@ describe('Sessions', () => {
     virtualMocks.scrollToIndex.mockClear()
     vi.useRealTimers()
   })
+
+  it.each(['', 'invalid-timestamp'])(
+    'shows unknown activity for an invalid session timestamp (%j)',
+    async (lastActivityAt) => {
+      const user = userEvent.setup()
+      const source = {
+        ...(sessionDataMocks.source as ComponentProps<typeof Sessions>['agentSessionsSource']),
+        sessions: [createSession({ id: 'session-a', name: 'Task with unknown activity', lastActivityAt })]
+      }
+      render(<SessionsForTest agentSessionsSource={source} />)
+
+      await user.hover(screen.getByText('Task with unknown activity'))
+
+      const activity = await screen.findByText(/Last activity:/, undefined, { timeout: 3000 })
+      expect(activity).toHaveTextContent('Last activity: Unknown')
+    }
+  )
 
   it('shows the full name, last activity and work directory on a task hover card', async () => {
     const user = userEvent.setup()
