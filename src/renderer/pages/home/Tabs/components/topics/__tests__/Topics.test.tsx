@@ -689,6 +689,7 @@ function renderTopicList({
   onNewTopic = vi.fn(),
   onManageAssistants,
   onOpenHistoryRecords = vi.fn(),
+  onLocalTopicArchiveStart,
   onLocalPermanentDeletePendingChange,
   onSetPanePosition,
   panePosition,
@@ -707,6 +708,7 @@ function renderTopicList({
   onNewTopic?: OnNewTopicMock
   onManageAssistants?: ComponentProps<typeof Topics>['onManageAssistants']
   onOpenHistoryRecords?: Mock<() => void>
+  onLocalTopicArchiveStart?: ComponentProps<typeof Topics>['onLocalTopicArchiveStart']
   onLocalPermanentDeletePendingChange?: (id: string | null) => void
   onSetPanePosition?: ComponentProps<typeof Topics>['onSetPanePosition']
   panePosition?: ComponentProps<typeof Topics>['panePosition']
@@ -732,6 +734,7 @@ function renderTopicList({
       onNewTopic={onNewTopic}
       onManageAssistants={onManageAssistants}
       onOpenHistoryRecords={onOpenHistoryRecords}
+      onLocalTopicArchiveStart={onLocalTopicArchiveStart}
       onLocalPermanentDeletePendingChange={onLocalPermanentDeletePendingChange}
       onSetPanePosition={onSetPanePosition}
       panePosition={panePosition}
@@ -2417,60 +2420,32 @@ describe('Topics', () => {
     expect(clearActiveTopic).not.toHaveBeenCalled()
   })
 
-  it('switches to the latest topic from another assistant after deleting an assistant last topic', async () => {
-    mockUseInfiniteQuery.mockReturnValue({
-      pages: [
-        {
-          items: [
-            createApiTopic({
-              id: 'topic-a1',
-              name: 'A1 Only',
-              assistantId: 'assistant-1',
-              orderKey: 'a',
-              createdAt: '2026-01-02T01:00:00.000Z',
-              updatedAt: '2026-01-02T01:00:00.000Z'
-            }),
-            createApiTopic({
-              id: 'topic-b-old',
-              name: 'B Old',
-              assistantId: 'assistant-2',
-              orderKey: 'b',
-              createdAt: '2026-01-01T01:00:00.000Z',
-              updatedAt: '2026-01-01T01:00:00.000Z'
-            }),
-            createApiTopic({
-              id: 'topic-b-latest',
-              name: 'B Latest',
-              assistantId: 'assistant-2',
-              orderKey: 'c',
-              createdAt: '2026-01-04T01:00:00.000Z',
-              updatedAt: '2026-01-04T01:00:00.000Z'
-            })
-          ]
-        }
-      ],
-      isLoading: false,
-      isRefreshing: false,
-      error: undefined,
-      hasNext: false,
-      loadNext: vi.fn(),
-      refresh: vi.fn(),
-      reset: vi.fn(),
-      mutate: vi.fn()
+  it('keeps the second assistant selected while archiving its only topic', async () => {
+    const remaining = createApiTopic({ id: 'topic-first', name: 'First assistant topic', assistantId: 'assistant-1' })
+    const archived = createApiTopic({ id: 'topic-second', name: 'Second assistant topic', assistantId: 'assistant-2' })
+    const source = createAssistantTopicsSource([remaining, archived])
+    const archive = createDeferred<{ deletedIds: string[]; deletedCount: number }>()
+    topicDataMocks.deleteTopic.mockReturnValueOnce(archive.promise)
+    const finishArchive = vi.fn()
+    const onLocalTopicArchiveStart = vi.fn(() => finishArchive)
+    const { clearActiveTopic, setActiveTopic, onNewTopic, rerenderTopicList } = renderTopicList({
+      assistantTopicsSource: source,
+      onLocalTopicArchiveStart,
+      activeTopic: createRendererTopic({ id: archived.id, assistantId: 'assistant-2', name: archived.name })
     })
 
-    const { onNewTopic, setActiveTopic } = renderTopicList({
-      activeTopic: createRendererTopic({ id: 'topic-a1', assistantId: 'assistant-1', name: 'A1 Only' })
+    deleteTopicRow(getTopicRow(archived.name))
+    await vi.waitFor(() => expect(onLocalTopicArchiveStart).toHaveBeenCalledExactlyOnceWith(archived.id))
+
+    rerenderTopicList(undefined, undefined, { collapseActiveTopic: true })
+    await act(async () => {
+      archive.resolve({ deletedIds: [archived.id], deletedCount: 1 })
     })
 
-    const topicRow = getByRowText('A1 Only').closest('[role="option"]')
-    deleteTopicRow(topicRow as HTMLElement)
-
-    await vi.waitFor(() => expect(topicDataMocks.deleteTopic).toHaveBeenCalledWith('topic-a1'))
-    await vi.waitFor(() =>
-      expect(setActiveTopic).toHaveBeenCalledWith(expect.objectContaining({ id: 'topic-b-latest' }))
-    )
+    expect(clearActiveTopic).toHaveBeenCalledExactlyOnceWith('assistant-2')
+    expect(setActiveTopic).not.toHaveBeenCalled()
     expect(onNewTopic).not.toHaveBeenCalled()
+    expect(finishArchive).toHaveBeenCalledOnce()
   })
 
   it('reselects a live replacement when the selection switches into the assistant delete set mid-delete', async () => {
@@ -2544,7 +2519,7 @@ describe('Topics', () => {
     await vi.waitFor(() => expect(setActiveTopic).toHaveBeenCalledWith(expect.objectContaining({ id: 'topic-b-live' })))
   })
 
-  it('switches to another assistant latest topic after deleting the active assistant last topic in the right panel', async () => {
+  it('keeps the right panel on the same assistant after archiving its last topic', async () => {
     mockUseInfiniteQuery.mockReturnValue({
       pages: [
         {
@@ -2578,7 +2553,7 @@ describe('Topics', () => {
       mutate: vi.fn()
     })
 
-    const { onNewTopic, setActiveTopic } = renderTopicList({
+    const { clearActiveTopic, onNewTopic, setActiveTopic } = renderTopicList({
       assistantIdFilter: 'assistant-1',
       presentation: 'right-panel',
       activeTopic: createRendererTopic({ id: 'topic-a1-only', assistantId: 'assistant-1', name: 'A1 Only' })
@@ -2588,9 +2563,8 @@ describe('Topics', () => {
     deleteTopicRow(topicRow as HTMLElement)
 
     await vi.waitFor(() => expect(topicDataMocks.deleteTopic).toHaveBeenCalledWith('topic-a1-only'))
-    await vi.waitFor(() =>
-      expect(setActiveTopic).toHaveBeenCalledWith(expect.objectContaining({ id: 'topic-a2-first' }))
-    )
+    expect(clearActiveTopic).toHaveBeenCalledExactlyOnceWith('assistant-1')
+    expect(setActiveTopic).not.toHaveBeenCalled()
     expect(onNewTopic).not.toHaveBeenCalled()
   })
 

@@ -97,6 +97,7 @@ const homeMocks = vi.hoisted(() => ({
   navigate: vi.fn(),
   historyOnActiveRecordChange: undefined as ((topic: Topic | null) => void) | undefined,
   historyOnPending: undefined as ((id: string | null) => void) | undefined,
+  onTopicArchiveStart: undefined as ((id: string) => () => void) | undefined,
   sidebarOnPending: undefined as ((id: string | null) => void) | undefined,
   routeSearch: {} as Record<string, unknown>,
   setShowSidebar: vi.fn(),
@@ -498,22 +499,30 @@ vi.mock('../Tabs/components/topics', () => ({
     assistantIdFilter,
     assistantTopicsSource,
     presentation,
+    onLocalTopicArchiveStart,
+    clearActiveTopic,
     onLocalPermanentDeletePendingChange
   }: {
     assistantIdFilter?: string | null
     assistantTopicsSource?: unknown
     presentation?: string
+    onLocalTopicArchiveStart?: (id: string) => () => void
+    clearActiveTopic?: (assistantId?: string) => void
     onLocalPermanentDeletePendingChange?: (id: string | null) => void
   }) => {
     homeMocks.topicPanelTopicsSource = assistantTopicsSource
+    homeMocks.onTopicArchiveStart = onLocalTopicArchiveStart
     homeMocks.sidebarOnPending = onLocalPermanentDeletePendingChange
 
     return (
       <div
         data-assistant-id={assistantIdFilter ?? ''}
         data-presentation={presentation ?? ''}
-        data-testid="topic-resource-panel"
-      />
+        data-testid="topic-resource-panel">
+        <button type="button" onClick={() => clearActiveTopic?.('assistant-2')}>
+          Show empty assistant
+        </button>
+      </div>
     )
   }
 }))
@@ -730,6 +739,7 @@ describe('HomePage', () => {
     homeMocks.historyOnActiveRecordChange = undefined
     homeMocks.historyOnPending = undefined
     homeMocks.sidebarOnPending = undefined
+    homeMocks.onTopicArchiveStart = undefined
     // HomePage writes its write-only persist keys (topic expansion, global-search
     // recents) straight through cacheService, bypassing the hook mock below.
     MockCacheUtils.resetMocks()
@@ -1796,6 +1806,19 @@ describe('HomePage', () => {
     expect(screen.getByTestId('active-topic-assistant')).toHaveTextContent('assistant-2')
   })
 
+  it('keeps the classic topic panel on the route assistant when its conversation list is empty', () => {
+    homeMocks.preferenceValues.set('topic.tab.display_mode', 'assistant')
+    homeMocks.assistants = [{ id: 'assistant-1' }, { id: 'assistant-2' }]
+    homeMocks.routeSearch = { assistantId: 'assistant-2' }
+    homeMocks.entryTopic = undefined
+
+    render(<HomePage />)
+
+    expect(screen.getByTestId('assistant-resource-list')).toHaveAttribute('data-active-assistant-id', 'assistant-2')
+    expect(screen.getByTestId('topic-resource-panel')).toHaveAttribute('data-assistant-id', 'assistant-2')
+    expect(screen.queryByTestId('active-topic')).not.toBeInTheDocument()
+  })
+
   it('ignores a route assistant that no longer exists', async () => {
     homeMocks.routeSearch = { assistantId: 'assistant-deleted' }
     homeMocks.assistants = [{ id: 'assistant-1' }, { id: 'assistant-2' }]
@@ -1947,6 +1970,37 @@ describe('HomePage', () => {
 
     expect(homeMocks.activeTopicOptions?.activeTopicId).toBe('topic-a')
     expect(homeMocks.navigate).not.toHaveBeenCalledWith({ to: '/app/chat', search: {}, replace: true })
+  })
+
+  it('does not leave the active assistant when an earlier archive settles first', async () => {
+    homeMocks.preferenceValues.set('topic.tab.display_mode', 'assistant')
+    homeMocks.assistants = [{ id: 'assistant-1' }, { id: 'assistant-2' }]
+    homeMocks.entryTopic = { ...historyTopic, id: 'topic-b', assistantId: 'assistant-2' }
+    homeMocks.routeSearch = { topicId: 'topic-b' }
+    const view = render(<HomePage />)
+
+    const startArchive = homeMocks.onTopicArchiveStart!
+    const finishArchive = await act(async () => {
+      const finishEarlierArchive = startArchive('topic-a')
+      const finishLaterArchive = startArchive('topic-b')
+      finishEarlierArchive()
+      return finishLaterArchive
+    })
+    homeMocks.forceActiveTopicUndefined = true
+    homeMocks.activeTopicError = DataApiErrorFactory.notFound('Topic', 'topic-b')
+    view.rerender(<HomePage />)
+    expect(homeMocks.activeTopicOptions?.activeTopicId).toBe('topic-b')
+    expect(homeMocks.navigate).not.toHaveBeenCalled()
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Show empty assistant' }))
+      finishArchive()
+    })
+    expect(homeMocks.navigate).toHaveBeenCalledExactlyOnceWith({
+      to: '/app/chat',
+      search: { assistantId: 'assistant-2' },
+      replace: true
+    })
   })
 
   it('clears the remembered topic id and converges when the bound route resolves NOT_FOUND', async () => {

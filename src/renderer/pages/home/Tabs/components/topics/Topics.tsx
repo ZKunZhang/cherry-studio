@@ -149,9 +149,10 @@ interface Props {
   manageAssistantsActive?: boolean
   onActiveAssistantDeleted?: (assistantId: string) => void | Promise<void>
   onAddAssistant?: () => void | Promise<void>
-  clearActiveTopic: () => void
+  clearActiveTopic: (assistantId?: string) => void
   onNewTopic?: (payload?: AddNewTopicPayload) => void | Promise<void>
   onOpenHistoryRecords?: () => void
+  onLocalTopicArchiveStart?: (id: string) => () => void
   onLocalPermanentDeletePendingChange?: (id: string | null) => void
   onManageAssistants?: () => void | Promise<void>
   onSetPanePosition?: (position: TopicTabPosition) => void | Promise<void>
@@ -198,6 +199,7 @@ export function Topics({
   clearActiveTopic,
   onNewTopic,
   onOpenHistoryRecords,
+  onLocalTopicArchiveStart,
   onLocalPermanentDeletePendingChange,
   onManageAssistants,
   onSetPanePosition,
@@ -369,6 +371,7 @@ export function Topics({
   const topicsRef = useRef(topics)
   const activeTopicRef = useRef(activeTopic)
   const activeTopicIdRef = useRef(activeTopic?.id ?? '')
+  const lastSelectedTopicIdRef = useRef(activeTopic?.id)
   const permanentDeleteLockRef = useRef(false)
   const assistantPermanentDeleteLockRef = useRef(false)
 
@@ -378,6 +381,7 @@ export function Topics({
 
   useEffect(() => {
     activeTopicIdRef.current = activeTopic?.id ?? ''
+    if (activeTopic?.id) lastSelectedTopicIdRef.current = activeTopic.id
   }, [activeTopic?.id])
 
   useEffect(() => {
@@ -549,10 +553,10 @@ export function Topics({
       const assistantTopicsBeforeDelete = topicsRef.current.filter(
         (candidate) => candidate.assistantId === topic.assistantId
       )
-      const replacement =
-        pickNeighbourAfterRemoval(assistantTopicsBeforeDelete, topic.id) ??
-        findLatestActive(topicsRef.current.filter((candidate) => candidate.id !== topic.id))
+      const neighbour = pickNeighbourAfterRemoval(assistantTopicsBeforeDelete, topic.id)
+      const latestOtherTopic = findLatestActive(topicsRef.current.filter((candidate) => candidate.id !== topic.id))
 
+      const finishArchive = wasActiveAtStart ? onLocalTopicArchiveStart?.(topic.id) : undefined
       try {
         await deleteTopicById(topic.id)
       } catch (err) {
@@ -561,15 +565,23 @@ export function Topics({
         else if (isTrashTopicBusyError(err)) toast.info(t('recycle_bin.move.blocked_generation'))
         else toast.error(err instanceof Error ? err.message : t('chat.topics.manage.delete.error'))
         return
+      } finally {
+        finishArchive?.()
       }
 
       // A mid-delete switch to another topic must win. An empty ('') mirror only reselects
       // when the deleted topic was active at delete start (#19583 race collapse); deleting
       // with no selection at all stays a no-op.
       const currentActiveTopicId = activeTopicIdRef.current
-      const shouldReplaceSelection = (!currentActiveTopicId && wasActiveAtStart) || currentActiveTopicId === topic.id
+      const shouldReplaceSelection =
+        currentActiveTopicId === topic.id ||
+        (!currentActiveTopicId && wasActiveAtStart && lastSelectedTopicIdRef.current === topic.id)
       if (shouldReplaceSelection) {
-        if (replacement) setActiveTopic(replacement)
+        const assistantId = topic.assistantId
+        const assistants = assistantByIdRef.current
+        if (neighbour) setActiveTopic(neighbour)
+        else if (assistantId && assistants.size > 1 && assistants.has(assistantId)) clearActiveTopic(assistantId)
+        else if (latestOtherTopic) setActiveTopic(latestOtherTopic)
         else clearActiveTopic()
       }
 
@@ -585,7 +597,7 @@ export function Topics({
           })
       })
     },
-    [clearActiveTopic, deleteTopicById, refreshTopics, restoreTopic, setActiveTopic, t]
+    [clearActiveTopic, deleteTopicById, onLocalTopicArchiveStart, refreshTopics, restoreTopic, setActiveTopic, t]
   )
 
   const handlePermanentDeleteTopic = useCallback(

@@ -194,19 +194,28 @@ const HomePage: FC = () => {
     activeTopicId,
     setActiveTopicId
   })
-  const reenterChatRoute = useCallback(() => {
-    const staleTopicId = activeTopicId ?? routeTopicId
-    if (staleTopicId) {
-      cacheService.setPersist('ui.chat.last_used_topic_id', (current) => (current === staleTopicId ? null : current))
-    }
-    clearActiveTopic()
-    void navigate({ to: '/app/chat', search: {}, replace: true })
-  }, [activeTopicId, routeTopicId, clearActiveTopic, navigate])
+  const reenterChatRoute = useCallback(
+    (assistantId?: string) => {
+      const staleTopicId = activeTopicId ?? routeTopicId
+      if (staleTopicId) {
+        cacheService.setPersist('ui.chat.last_used_topic_id', (current) => (current === staleTopicId ? null : current))
+      }
+      clearActiveTopic()
+      void navigate({ to: '/app/chat', search: assistantId ? { assistantId } : {}, replace: true })
+    },
+    [activeTopicId, routeTopicId, clearActiveTopic, navigate]
+  )
   const pendingLocalPermanentDeleteIdRef = useRef<string | null>(null)
   const [pendingLocalPermanentDeleteId, setPendingLocalPermanentDeleteId] = useState<string | null>(null)
   const onLocalPermanentDeletePendingChange = useCallback((id: string | null) => {
     pendingLocalPermanentDeleteIdRef.current = id
     setPendingLocalPermanentDeleteId(id)
+  }, [])
+  const [pendingArchives, setPendingArchives] = useState<readonly { topicId: string }[]>([])
+  const onLocalTopicArchiveStart = useCallback((topicId: string) => {
+    const operation = { topicId }
+    setPendingArchives((current) => [...current, operation])
+    return () => setPendingArchives((current) => current.filter((entry) => entry !== operation))
   }, [])
   // The URL-bound topic no longer exists: its by-id query settled with NOT_FOUND (deleted while
   // this tab was dormant, or a rotted deep link). Recovery is a plain replace-navigation back
@@ -216,12 +225,14 @@ const HomePage: FC = () => {
     if (activeTopic || isActiveTopicLoading) return
     if (!isDataApiNotFoundError(activeTopicError)) return
     if (pendingLocalPermanentDeleteIdRef.current === routeTopicId) return
+    if (pendingArchives.some(({ topicId }) => topicId === routeTopicId)) return
     reenterChatRoute()
   }, [
     activeTopic,
     activeTopicError,
     activeTopicId,
     isActiveTopicLoading,
+    pendingArchives,
     pendingLocalPermanentDeleteId,
     reenterChatRoute,
     routeTopicId
@@ -303,7 +314,11 @@ const HomePage: FC = () => {
     return unsubscribe
   }, [currentTabId])
 
-  const visibleAssistantId = visibleTopic?.assistantId
+  const emptyRouteAssistantId =
+    !visibleTopic && !activeTopicId && !routeTopicId && routeAssistantId && assistantIdSet.has(routeAssistantId)
+      ? routeAssistantId
+      : undefined
+  const visibleAssistantId = visibleTopic?.assistantId ?? emptyRouteAssistantId
   const visibleAssistant = assistants.find((assistant) => assistant.id === visibleAssistantId)
   // Start the managed model query before assistant details resolve; Chat shares the same SWR request.
   useModelById(visibleAssistant?.modelId)
@@ -367,10 +382,13 @@ const HomePage: FC = () => {
     },
     [clearLocate, closeSurface, rendererTopics, setActiveTopicAndCloseResourceView, setActiveTopicId]
   )
-  const clearActiveTopicAndCloseResourceView = useCallback(() => {
-    closeSurface()
-    reenterChatRoute()
-  }, [closeSurface, reenterChatRoute])
+  const clearActiveTopicAndCloseResourceView = useCallback(
+    (assistantId?: string) => {
+      closeSurface()
+      reenterChatRoute(assistantId)
+    },
+    [closeSurface, reenterChatRoute]
+  )
 
   const activateCreatedTopic = useCallback(
     (topic: Topic) => {
@@ -712,6 +730,7 @@ const HomePage: FC = () => {
         onNewTopic={handleCreateEmptyTopic}
         historyRecordsActive={historyRecordsActive}
         onOpenHistoryRecords={isWindowFrame ? undefined : openHistoryRecords}
+        onLocalTopicArchiveStart={onLocalTopicArchiveStart}
         onLocalPermanentDeletePendingChange={onLocalPermanentDeletePendingChange}
         revealRequest={topicRevealRequest}
         manageAssistantsActive={manageAssistantsActive}
@@ -737,6 +756,7 @@ const HomePage: FC = () => {
               clearActiveTopic={clearActiveTopicAndCloseResourceView}
               setActiveTopic={setActiveTopicAndCloseResourceView}
               onNewTopic={handleCreateEmptyTopic}
+              onLocalTopicArchiveStart={onLocalTopicArchiveStart}
               onLocalPermanentDeletePendingChange={onLocalPermanentDeletePendingChange}
               onSetPanePosition={setTopicListPosition}
               panePosition="right"

@@ -17,9 +17,10 @@ interface Props {
   assistantTopicsSource: AssistantTopicsSource
   onActiveAssistantDeleted?: (assistantId: string) => void | Promise<void>
   onAddAssistant?: () => void | Promise<void>
-  clearActiveTopic: () => void
+  clearActiveTopic: (assistantId?: string) => void
   onNewTopic?: (payload?: AddNewTopicPayload) => void | Promise<void>
   onOpenHistoryRecords?: () => void
+  onLocalTopicArchiveStart?: (id: string) => () => void
   onLocalPermanentDeletePendingChange?: (id: string | null) => void
   onManageAssistants?: () => void | Promise<void>
   onSetPanePosition?: (position: TopicTabPosition) => void | Promise<void>
@@ -40,6 +41,7 @@ const HomeTabs: FC<Props> = ({
   clearActiveTopic,
   onNewTopic,
   onOpenHistoryRecords,
+  onLocalTopicArchiveStart,
   onLocalPermanentDeletePendingChange,
   onManageAssistants,
   onSetPanePosition,
@@ -62,6 +64,7 @@ const HomeTabs: FC<Props> = ({
         setActiveTopic={setActiveTopic}
         onNewTopic={onNewTopic}
         onOpenHistoryRecords={onOpenHistoryRecords}
+        onLocalTopicArchiveStart={onLocalTopicArchiveStart}
         onLocalPermanentDeletePendingChange={onLocalPermanentDeletePendingChange}
         onManageAssistants={onManageAssistants}
         onSetPanePosition={onSetPanePosition}
