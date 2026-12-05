@@ -592,6 +592,36 @@ required service tier.`
     expect(screen.getByText(enUS['error.http.402'], { exact: false })).toBeVisible()
   })
 
+  it('shows payment guidance for a saved quota rejection with no status on the error itself', () => {
+    mocks.translations = new Map(Object.entries(enUS))
+    mocks.translations.set('HTTP 402', enUS['error.http.402'])
+    const rawMessage = '402 status code (no body)'
+    const error = {
+      name: 'Error',
+      message: rawMessage,
+      stack: null,
+      executionFailure: {
+        message: rawMessage,
+        retryable: false,
+        failure: {
+          version: 1,
+          reasonCode: 'quota',
+          source: { layer: 'provider' },
+          context: { statusCode: 402 }
+        }
+      }
+    }
+
+    const { rerender } = render(<ErrorBlock partId="quota-error" error={error} message={message} />)
+
+    expect(screen.getByText(enUS['error.diagnosis.quota'], { exact: true })).toBeVisible()
+    expect(screen.getByText(enUS['error.http.402'], { exact: false })).toHaveTextContent(rawMessage)
+
+    rerender(<ErrorBlock partId="quota-error" error={{ ...error, statusCode: 403 }} message={message} />)
+    expect(screen.getByText(enUS['error.diagnosis.permission'], { exact: true })).toBeVisible()
+    expect(screen.queryByText(enUS['error.http.402'], { exact: false })).not.toBeInTheDocument()
+  })
+
   it('names the requested and affordable budgets for an OpenRouter max_tokens 402', () => {
     mocks.translations = new Map(Object.entries(enUS))
 

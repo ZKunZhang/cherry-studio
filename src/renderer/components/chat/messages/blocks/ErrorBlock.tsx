@@ -3,6 +3,7 @@ import { AlertTriangle, ChevronRight, X } from 'lucide-react'
 import React, { useCallback, useMemo, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 
+import { executionFailureSchema } from '@cherrystudio/remote-protocol/failure'
 import { Button } from '@cherrystudio/ui'
 import { cn } from '@cherrystudio/ui/lib/utils'
 import { usePreference } from '@data/hooks/usePreference'
@@ -17,6 +18,7 @@ import {
   type ErrorCategory,
   getClaudeCodeExitCategory,
   getClaudeCodeExitInfo,
+  getErrorHttpStatus,
   getLocalModelResolutionFailure,
   getProviderAuthenticationFailure,
   isUnattributedClaudeCodeExit
@@ -39,7 +41,18 @@ interface Props {
 }
 
 const ErrorBlock: React.FC<Props> = ({ partId, error, message }) => {
-  return <MessageErrorInfo partId={partId} error={error} message={message} />
+  const displayError = useMemo(() => {
+    if (!error?.executionFailure || error.errorSource === 'local' || getErrorHttpStatus(error) !== undefined) {
+      return error
+    }
+    const failure = executionFailureSchema.safeParse(error.executionFailure).data?.failure
+    if (failure?.reasonCode === 'quota' && failure.context?.statusCode === 402) {
+      return { ...error, statusCode: failure.context.statusCode }
+    }
+    return error
+  }, [error])
+
+  return <MessageErrorInfo partId={partId} error={displayError} message={message} />
 }
 
 function getClaudeCodeExitMessage(error: Props['error'], t: TFunction): string | undefined {

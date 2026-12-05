@@ -46,6 +46,16 @@ required service tier.`,
     expect(JSON.stringify(failure)).not.toMatch(/secret|private|stack/)
   })
 
+  it('records a bodyless SDK payment rejection as HTTP 402 quota', () => {
+    const failure = toExecutionFailure({ name: 'Error', message: '402 status code (no body)', stack: null })
+
+    expect(failure.failure).toMatchObject({
+      reasonCode: 'quota',
+      source: { layer: 'provider' },
+      context: { statusCode: 402 }
+    })
+  })
+
   it('keeps a timeout duration out of the provider HTTP status', () => {
     const failure = toExecutionFailure({
       name: 'Error',
