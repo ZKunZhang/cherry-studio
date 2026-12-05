@@ -266,33 +266,40 @@ const CodeViewer = ({
     const scroller = scrollerRef.current
     if (!scroller) return null
 
-    // 查找选区起始和结束位置对应的行号
-    const findLineAndOffset = (node: Node, offset: number): { line: number; offset: number } | null => {
+    // DOM mutations adjust the live Range in place. Keep its captured source coordinates.
+    if (codeViewerSelectionManager.isRetainedRange(scroller, range)) return savedSelectionRef.current
+
+    const findLineAndOffset = (node: Node, offset: number): SourcePoint | null => {
+      const sourceLineSelector = '[data-source-line]'
       const element = node instanceof Element ? node : node.parentElement
-      const row = element?.closest('[data-source-line]')
-      const lineContent = row?.querySelector('.line-content')
-      if (!row || !lineContent) {
-        logger.warn('Could not find source line for selection', {
-          nodeName: node.nodeName,
-          nodeType: node.nodeType
-        })
-        return null
+      const row = element?.closest(sourceLineSelector)
+      if (!row && node instanceof Element) {
+        // A container boundary before a row includes the preceding line break.
+        const after = node.childNodes[offset]
+        const child = after ?? node.childNodes[offset - 1]
+        if (!(child instanceof Element)) return null
+        const rows = child.querySelectorAll(sourceLineSelector)
+        const boundaryRow = child.matches(sourceLineSelector) ? child : rows[after ? 0 : rows.length - 1]
+        const content = boundaryRow?.querySelector('.line-content')
+        if (!boundaryRow || !content) return null
+        return {
+          line: Number(boundaryRow.getAttribute('data-source-line')),
+          offset: after ? 0 : (content.textContent?.length ?? 0)
+        }
       }
 
-      const lineIndex = Number(row.getAttribute('data-source-line'))
-      if (!lineContent.contains(node)) return { line: lineIndex, offset: 0 }
+      const lineContent = row?.querySelector('.line-content')
+      if (!row || !lineContent) return null
 
-      const prefix = document.createRange()
-      prefix.selectNodeContents(lineContent)
-      prefix.setEnd(node, offset)
-      const charOffset = prefix.toString().length
-
-      logger.debug('findLineAndOffset result', {
-        lineIndex,
-        charOffset
-      })
-
-      return { line: lineIndex, offset: charOffset }
+      const line = Number(row.getAttribute('data-source-line'))
+      const point = { line, offset: 0 }
+      if (lineContent.contains(node)) {
+        const prefix = document.createRange()
+        prefix.selectNodeContents(lineContent)
+        prefix.setEnd(node, offset)
+        point.offset = prefix.toString().length
+      }
+      return point
     }
 
     let start: SourcePoint | null

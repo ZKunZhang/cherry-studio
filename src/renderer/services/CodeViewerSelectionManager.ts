@@ -12,7 +12,7 @@ type ViewerHandlers = {
 export class CodeViewerSelectionManager {
   private readonly viewers = new Map<HTMLElement, ViewerHandlers>()
   private activeViewer: HTMLElement | null = null
-  private retained: { viewer: HTMLElement; start: Node; end: Node } | null = null
+  private retained: { viewer: HTMLElement; range: Range } | null = null
   private ownerDocument: Document | null = null
   private draggingViewer: HTMLElement | null = null
   private pendingSelection: NativeSelectionSnapshot | null = null
@@ -123,7 +123,11 @@ export class CodeViewerSelectionManager {
     if (this.activeViewer !== viewer) this.clearSelection()
     const range = selection!.getRangeAt(0)
     this.activeViewer = viewer
-    this.retained = { viewer, start: range.startContainer, end: range.endContainer }
+    this.retained = { viewer, range }
+  }
+
+  isRetainedRange(viewer: HTMLElement, range: Range): boolean {
+    return this.retained?.viewer === viewer && this.retained.range === range
   }
 
   release(viewer: HTMLElement): void {
@@ -159,8 +163,8 @@ export class CodeViewerSelectionManager {
       retained &&
       selection?.rangeCount &&
       selection.isCollapsed &&
-      retained.viewer.contains(selection.getRangeAt(0).commonAncestorContainer) &&
-      (!retained.start.isConnected || !retained.end.isConnected)
+      retained.range === selection.getRangeAt(0) &&
+      retained.viewer.contains(retained.range.commonAncestorContainer)
     )
   }
 

@@ -572,6 +572,44 @@ describe('CodeViewer', () => {
     expect(event.defaultPrevented).toBe(true)
   })
 
+  it.each(['list', 'rows', 'reverse drag'] as const)('copies a selection bounded by the %s', (boundary) => {
+    const { container } = render(
+      <CodeViewer value={'before\nfirst 🍒\nlast\nafter'} language="text" expanded={false} height={300} />
+    )
+    const list = container.querySelector('.shiki-list')!
+    const rows = list.firstElementChild!
+    const selection = window.getSelection()!
+    if (boundary === 'list') {
+      const range = document.createRange()
+      range.selectNodeContents(list)
+      selection.removeAllRanges()
+      selection.addRange(range)
+    } else if (boundary === 'reverse drag') {
+      fireEvent(rows.children[2], new MouseEvent('pointerdown', { bubbles: true, button: 0 }))
+      selection.collapse(rows, 3)
+      fireEvent(document, new Event('selectionchange'))
+      selection.setBaseAndExtent(rows, 3, rows, 1)
+      fireEvent(document, new Event('selectionchange'))
+      fireEvent(rows.children[1], new MouseEvent('pointerup', { bubbles: true, button: 0 }))
+    } else {
+      const range = document.createRange()
+      range.setStart(rows, 1)
+      range.setEnd(rows, 3)
+      selection.removeAllRanges()
+      selection.addRange(range)
+    }
+
+    const writeText = vi.fn()
+    const event = new Event('copy', { bubbles: true, cancelable: true })
+    Object.defineProperty(event, 'clipboardData', { value: { setData: writeText } })
+    rows.dispatchEvent(event)
+    selection.removeAllRanges()
+
+    const expected = boundary === 'list' ? 'before\nfirst 🍒\nlast\nafter' : 'first 🍒\nlast\n'
+    expect(writeText).toHaveBeenCalledWith('text/plain', expected)
+    expect(event.defaultPrevented).toBe(true)
+  })
+
   it('copies a new selection immediately after saving a different range on scroll', () => {
     const { container, getByText } = render(
       <div style={{ overflowY: 'auto', height: 300 }}>
@@ -602,34 +640,49 @@ describe('CodeViewer', () => {
     expect(copied).toBe('line 2')
   })
 
-  it('retains the source range when virtualization removes a selection endpoint', async () => {
-    const lines = Array.from({ length: 100 }, (_, index) => `line ${index}`)
-    const { container, getByText, queryByText } = render(
-      <CodeViewer value={lines.join('\n')} language="text" expanded={false} wrapped={false} height={300} />
-    )
-    const range = document.createRange()
-    range.setStart(getByText('line 2').firstChild!, 0)
-    range.setEnd(getByText('line 30').firstChild!, 7)
-    const selection = window.getSelection()!
-    selection.removeAllRanges()
-    selection.addRange(range)
-    const scroller = container.querySelector<HTMLElement>('.shiki-scroller')!
-    scroller.scrollTop = 900
-    fireEvent.scroll(scroller)
-    await waitFor(() => expect(queryByText('line 2')).toBeNull())
-    let copied = ''
-    const event = new Event('copy', { bubbles: true, cancelable: true })
-    Object.defineProperty(event, 'clipboardData', {
-      value: {
-        setData: (_type: string, value: string) => {
-          copied = value
-        }
+  it.each(['while scrolled away', 'after scrolling back', 'with container endpoints'])(
+    'retains the source range after an endpoint unmounts %s',
+    async (scenario) => {
+      const lines = Array.from({ length: 100 }, (_, index) => `line ${index}`)
+      const { container, getByText, queryByText } = render(
+        <CodeViewer value={lines.join('\n')} language="text" expanded={false} wrapped={false} height={300} />
+      )
+      const range = document.createRange()
+      if (scenario === 'with container endpoints') {
+        const rows = container.querySelector('.shiki-list')!.firstElementChild!
+        range.setStart(rows, 2)
+        range.setEnd(rows, 31)
+      } else {
+        range.setStart(getByText('line 2').firstChild!, 0)
+        range.setEnd(getByText('line 30').firstChild!, 7)
       }
-    })
-    scroller.dispatchEvent(event)
-    selection.removeAllRanges()
-    expect(copied).toBe(lines.slice(2, 31).join('\n'))
-  })
+      const selection = window.getSelection()!
+      selection.removeAllRanges()
+      selection.addRange(range)
+      const scroller = container.querySelector<HTMLElement>('.shiki-scroller')!
+      scroller.scrollTop = 900
+      fireEvent.scroll(scroller)
+      await waitFor(() => expect(queryByText('line 2')).toBeNull())
+      if (scenario === 'after scrolling back') {
+        scroller.scrollTop = 0
+        fireEvent.scroll(scroller)
+        await waitFor(() => expect(queryByText('line 2')).toBeInTheDocument())
+      }
+      let copied = ''
+      const event = new Event('copy', { bubbles: true, cancelable: true })
+      Object.defineProperty(event, 'clipboardData', {
+        value: {
+          setData: (_type: string, value: string) => {
+            copied = value
+          }
+        }
+      })
+      scroller.dispatchEvent(event)
+      selection.removeAllRanges()
+      const expected = lines.slice(2, 31).join('\n')
+      expect(copied).toBe(scenario === 'with container endpoints' ? expected + '\n' : expected)
+    }
+  )
 
   it('copies the logical range after both endpoints unmount, until the user starts another selection', async () => {
     const lines = Array.from({ length: 10_000 }, (_, index) => `line ${index}`)
