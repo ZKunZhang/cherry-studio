@@ -248,8 +248,16 @@ export function MessageVirtualList<T>({
       if (!focusOwner || (focusOwner.isConnected && scrollerElement.contains(focusOwner))) return
       focusedVirtualDescendant = null
 
-      if (scrollerElement.isConnected && ownerDocument.hasFocus() && isDocumentFocusUnowned(ownerDocument))
-        focusScrollerForKeyboard(scrollerElement)
+      if (!scrollerElement.isConnected || !ownerDocument.hasFocus() || !isDocumentFocusUnowned(ownerDocument)) return
+
+      const focusKey = focusOwner instanceof HTMLElement ? focusOwner.dataset.siblingNavFocus : undefined
+      if (focusKey) {
+        const replacement = Array.from(
+          scrollerElement.querySelectorAll<HTMLButtonElement>('button[data-sibling-nav-focus]')
+        ).find((button) => button.dataset.siblingNavFocus === focusKey)
+        replacement?.focus({ preventScroll: true })
+      }
+      if (isDocumentFocusUnowned(ownerDocument)) focusScrollerForKeyboard(scrollerElement)
     }
     const onFocusIn = (event: FocusEvent) => {
       const target = event.target

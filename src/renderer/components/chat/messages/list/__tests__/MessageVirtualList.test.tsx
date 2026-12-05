@@ -1,10 +1,27 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import type * as LucideReact from 'lucide-react'
-import { Activity, type ReactNode } from 'react'
+import { Activity, type ReactNode, useState } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { MessageVirtualList } from '../MessageVirtualList'
 import { useScrollRuntimeBoundary } from '../ScrollOwnershipContext'
+import SiblingNavigator from '../SiblingNavigator'
+
+const branchMocks = vi.hoisted(() => ({
+  group: [{ id: 'first' }, { id: 'second' }, { id: 'third' }],
+  setActiveBranch: vi.fn()
+}))
+
+vi.mock('../../MessageListProvider', () => ({
+  useMessageListActions: () => ({ setActiveBranch: branchMocks.setActiveBranch }),
+  useMessageListUi: () => ({
+    getMessageSiblings: (id: string) => ({
+      group: branchMocks.group,
+      activeIndex: branchMocks.group.findIndex((sibling) => sibling.id === id)
+    })
+  })
+}))
 
 const runtimeMockState = vi.hoisted(() => ({
   isScrollToBottomButtonVisible: false,
@@ -210,6 +227,43 @@ describe('MessageVirtualList', () => {
     focusOwner.remove()
 
     await waitFor(() => expect(scroller).toHaveFocus())
+  })
+
+  it.each([
+    { control: 'common.next', keys: '{Enter}' },
+    { control: 'chat.message.branches', keys: '{ArrowDown}{ArrowDown}{Enter}' }
+  ])('keeps $control focused through consecutive branch switches', async ({ control, keys }) => {
+    const hasFocus = vi.spyOn(document, 'hasFocus').mockReturnValue(true)
+    const scrollIntoView = HTMLElement.prototype.scrollIntoView
+    HTMLElement.prototype.scrollIntoView = vi.fn()
+    const user = userEvent.setup()
+    function BranchList() {
+      const [active, setActive] = useState('first')
+      branchMocks.setActiveBranch.mockImplementation(async (id: string) => setActive(id))
+      return (
+        <MessageVirtualList
+          items={[active]}
+          getItemKey={(id) => id}
+          renderItem={(id) => <SiblingNavigator key={id} messageId={id} />}
+        />
+      )
+    }
+
+    try {
+      render(<BranchList />)
+      screen.getByRole('button', { name: control }).focus()
+
+      for (const branchNumber of [2, 3]) {
+        await user.keyboard(keys)
+        await waitFor(() => {
+          expect(screen.getByRole('button', { name: 'chat.message.branches' })).toHaveTextContent(`${branchNumber}/3`)
+          expect(screen.getByRole('button', { name: control })).toHaveFocus()
+        })
+      }
+    } finally {
+      hasFocus.mockRestore()
+      HTMLElement.prototype.scrollIntoView = scrollIntoView
+    }
   })
 
   it('does not restore keyboard ownership when a mounted descendant deliberately blurs', async () => {

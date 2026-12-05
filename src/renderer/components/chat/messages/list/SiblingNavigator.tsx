@@ -28,6 +28,7 @@ interface Props {
 
 const SiblingNavigator: FC<Props> = ({ messageId }) => {
   const currentItemRef = useRef<HTMLDivElement>(null)
+  const selectedBranchRef = useRef<string | null>(null)
   const { t } = useTranslation()
   const actions = useMessageListActions()
   const messageUi = useMessageListUi()
@@ -58,6 +59,7 @@ const SiblingNavigator: FC<Props> = ({ messageId }) => {
   if (!siblings) return null
 
   const { group, activeIndex } = siblings
+  const groupKey = group.reduce((lowestId, { id }) => (id < lowestId ? id : lowestId), messageId)
 
   return (
     <div className="inline-flex items-center gap-0.5 text-[11px] leading-none text-muted-foreground select-none">
@@ -65,6 +67,7 @@ const SiblingNavigator: FC<Props> = ({ messageId }) => {
         type="button"
         className="flex size-4.5 items-center justify-center rounded transition-colors hover:bg-muted hover:text-foreground"
         onClick={() => void handleSwitch(-1)}
+        data-sibling-nav-focus={`previous:${groupKey}`}
         aria-label={t('common.previous')}>
         <ChevronLeft size={12} />
       </button>
@@ -73,6 +76,7 @@ const SiblingNavigator: FC<Props> = ({ messageId }) => {
           <button
             type="button"
             className="inline-flex min-w-8 items-center justify-center gap-1 rounded px-1 py-0.5 tabular-nums transition-colors hover:bg-muted hover:text-foreground data-[state=open]:bg-muted data-[state=open]:text-foreground"
+            data-sibling-nav-focus={`menu:${groupKey}`}
             aria-label={t('chat.message.branches')}>
             {activeIndex + 1}/{group.length}
             <ChevronDown size={10} />
@@ -81,6 +85,12 @@ const SiblingNavigator: FC<Props> = ({ messageId }) => {
         <DropdownMenuContent
           align="end"
           className="max-h-80 w-72 max-w-[calc(100vw-2rem)]"
+          onCloseAutoFocus={() => {
+            const targetId = selectedBranchRef.current
+            selectedBranchRef.current = null
+            // Let the menu restore focus to its trigger before replacing the branch.
+            if (targetId) queueMicrotask(() => void switchTo(targetId))
+          }}
           onFocus={(event) => {
             if (event.target === event.currentTarget) {
               event.preventDefault()
@@ -96,7 +106,7 @@ const SiblingNavigator: FC<Props> = ({ messageId }) => {
               onFocus={(event) => event.currentTarget.scrollIntoView({ block: 'nearest' })}
               title={item.preview}
               onSelect={() => {
-                if (index !== activeIndex) void switchTo(item.id)
+                if (index !== activeIndex) selectedBranchRef.current = item.id
               }}>
               <span className="w-5 shrink-0 text-muted-foreground tabular-nums">{index + 1}</span>
               <span className="min-w-0 flex-1 truncate">{item.preview || `${index + 1}/${group.length}`}</span>
@@ -109,6 +119,7 @@ const SiblingNavigator: FC<Props> = ({ messageId }) => {
         type="button"
         className="flex size-4.5 items-center justify-center rounded transition-colors hover:bg-muted hover:text-foreground"
         onClick={() => void handleSwitch(1)}
+        data-sibling-nav-focus={`next:${groupKey}`}
         aria-label={t('common.next')}>
         <ChevronRight size={12} />
       </button>
