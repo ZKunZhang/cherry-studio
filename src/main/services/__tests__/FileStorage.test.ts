@@ -5,6 +5,8 @@ import * as path from 'path'
 import { BrowserWindow, dialog, shell } from 'electron'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { application } from '@application'
+
 const documentParserMocks = vi.hoisted(() => ({
   extractWord: vi.fn(),
   parseOfficeAsync: vi.fn()
@@ -105,6 +107,30 @@ describe('FileStorage', () => {
         fs.rmSync(tmpFile, { force: true })
       }
     })
+  })
+
+  it('recreates the app temporary directory after cleanup before writing a clipboard image', async () => {
+    const fixture = await fs.promises.mkdtemp(path.join(os.tmpdir(), 'filestorage-temp-'))
+    const tempDir = path.join(fixture, 'CherryStudio')
+    vi.spyOn(application, 'getPath').mockImplementation((key) => {
+      if (key === 'app.temp') return tempDir
+      if (key === 'feature.files.data') return path.join(fixture, 'FileManager')
+      throw new Error(`Unexpected application.getPath(${key})`)
+    })
+
+    try {
+      await fs.promises.mkdir(tempDir)
+      await fileStorage.writeFile(event, await fileStorage.createTempFile(event, 'previous.txt'), 'before cleanup')
+      await fs.promises.rm(tempDir, { recursive: true })
+
+      const image = Uint8Array.of(0x89, 0x50, 0x4e, 0x47)
+      const target = await fileStorage.createTempFile(event, 'image.png')
+      await fileStorage.writeFile(event, target, image)
+      expect(path.dirname(target)).toBe(tempDir)
+      await expect(fs.promises.readFile(target)).resolves.toEqual(Buffer.from(image))
+    } finally {
+      await fs.promises.rm(fixture, { recursive: true, force: true })
+    }
   })
 
   describe('writeFile', () => {
