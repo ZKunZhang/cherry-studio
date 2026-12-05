@@ -1803,6 +1803,7 @@
   "error.http.402": "Wymagana płatność. Twoje saldo lub limit konta zostały wyczerpane — doładuj konto na stronie dostawcy lub zmień dostawcę",
   "error.http.403": "Odmowa dostępu. Sprawdź, czy Twoje konto zostało zweryfikowane lub skontaktuj się z dostawcą usługi, aby uzyskać więcej informacji",
   "error.http.404": "Nie znaleziono modelu lub ścieżka żądania jest nieprawidłowa",
+  "error.http.413": "Treść żądania jest zbyt duża. Zmniejsz ilość tekstu lub ogranicz załączniki i spróbuj ponownie",
   "error.http.429": "Zbyt wiele żądań. Spróbuj ponownie później",
   "error.http.500": "Błąd serwera. Spróbuj ponownie później",
   "error.http.502": "Błąd bramy. Spróbuj ponownie później",

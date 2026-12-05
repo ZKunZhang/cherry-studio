@@ -1781,6 +1781,7 @@
   "error.http.402": "Vyžadována platba. Váš zůstatek nebo kvóta je vyčerpána – dobijte kredit na webu poskytovatele nebo přejděte k jinému poskytovateli",
   "error.http.403": "Přístup odepřen. Zkontrolujte, zda je váš účet ověřen, nebo kontaktujte poskytovatele služby",
   "error.http.404": "Model nebyl nalezen nebo je cesta požadavku nesprávná",
+  "error.http.413": "Tělo požadavku je příliš velké. Zkraťte text nebo omezte přílohy a zkuste to znovu",
   "error.http.429": "Příliš mnoho požadavků. Zkuste to prosím později",
   "error.http.500": "Chyba serveru. Zkuste to prosím později",
   "error.http.502": "Chyba brány. Zkuste to prosím později",

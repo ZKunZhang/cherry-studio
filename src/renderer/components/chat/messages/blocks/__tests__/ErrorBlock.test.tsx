@@ -1,4 +1,5 @@
 import { MockUsePreferenceUtils } from '@test-mocks/renderer/usePreference'
+import { mockRendererLoggerService } from '@test-mocks/RendererLoggerService'
 import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { APICallError } from 'ai'
@@ -60,7 +61,7 @@ vi.mock('@renderer/hooks/useTimer', () => ({
 vi.mock('@renderer/i18n/label', async (importOriginal) => {
   const actual = await importOriginal<typeof labelModule>()
   return {
-    getHttpMessageLabelKey: (status: string) => `HTTP ${status}`,
+    getHttpMessageLabelKey: actual.getHttpMessageLabelKey,
     getProviderLabelKey: (providerId: string, fallback?: string) =>
       fallback !== undefined ? actual.getProviderLabelKey(providerId, fallback) : providerId
   }
@@ -139,7 +140,7 @@ describe('ErrorBlock', () => {
     mocks.translations.clear()
     mocks.translations.set('error.diagnosis.go_to_settings', GO_TO_SETTINGS_LABEL)
     mocks.translations.set('error.diagnosis.ai_button', AI_DIAGNOSIS_LABEL)
-    mocks.translations.set('HTTP 413', 'Request body too large')
+    mocks.translations.set('error.http.429', enUS['error.http.429'])
     MockUsePreferenceUtils.resetMocks()
     MockUsePreferenceUtils.setPreferenceValue('app.privacy.data_collection.enabled', true)
     vi.clearAllMocks()
@@ -472,7 +473,7 @@ required service tier.`
 
     expect(screen.getByText('error.diagnosis.rate_limit')).toBeInTheDocument()
     expect(screen.queryByText('models.detail.quota_insufficient_for_request')).toBeNull()
-    expect(screen.getByText(/HTTP 429/)).toBeInTheDocument()
+    expect(screen.getByText(enUS['error.http.429'], { exact: false })).toBeInTheDocument()
   })
 
   it('keeps the settings shortcut for another provider rate limit', () => {
@@ -518,7 +519,6 @@ required service tier.`
     ]
   ])('omits app-authored 429 wait advice for %s after each send', (_case, error) => {
     mocks.translations = new Map(Object.entries(enUS))
-    mocks.translations.set('HTTP 429', enUS['error.http.429'])
     const blocks = [1, 2].map((send) => (
       <ErrorBlock
         key={send}
@@ -543,7 +543,6 @@ required service tier.`
 
   it('keeps the ordinary 429 heading and HTTP wait description after each send', () => {
     mocks.translations = new Map(Object.entries(enUS))
-    mocks.translations.set('HTTP 429', enUS['error.http.429'])
     const providerMessage = 'Request throughput exceeded. Try again later.'
     const error = { name: 'AI_APICallError', message: providerMessage, stack: null, statusCode: 429 }
     const blocks = [1, 2].map((send) => (
@@ -572,7 +571,6 @@ required service tier.`
 
   it('keeps HTTP 402 payment guidance for a numeric quota error', () => {
     mocks.translations = new Map(Object.entries(enUS))
-    mocks.translations.set('HTTP 402', enUS['error.http.402'])
 
     render(
       <ErrorBlock
@@ -691,7 +689,9 @@ required service tier.`
     expect(screen.queryByText('error.diagnosis.payload')).toBeNull()
   })
 
-  it('shows a useful status when a proxy returns an HTML 413 response', () => {
+  it('shows localized request size guidance when a proxy returns an HTML 413 response', () => {
+    using logError = vi.spyOn(mockRendererLoggerService, 'error')
+    mocks.translations = new Map(Object.entries(enUS))
     render(
       <ErrorBlock
         partId="message-1-part-0"
@@ -708,6 +708,7 @@ required service tier.`
 
     expect(screen.getByText(/Request body too large/)).toBeInTheDocument()
     expect(screen.queryByText(/<html>/)).not.toBeInTheDocument()
+    expect(logError).not.toHaveBeenCalledWith('Missing key 413')
   })
 
   it.each([
