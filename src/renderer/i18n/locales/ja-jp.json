@@ -619,6 +619,7 @@
   "agent.toolPermission.risk.irreversible": "自動的には元に戻せません。",
   "agent.toolPermission.risk.network": "ネットワーク経由でデータを送信するか、リモートコンテンツを取得します。",
   "agent.toolPermission.risk.title": "この操作の内容",
+  "agent.toolPermission.shortcutFocus": "Tab キーで承認カードにフォーカスすると、ショートカットを使用できます。",
   "agent.toolPermission.source": "リクエスト元",
   "agent.toolPermission.subagent": "サブエージェント",
   "agent.toolPermission.title": "承認が必要です",

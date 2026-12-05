@@ -619,6 +619,7 @@
   "agent.toolPermission.risk.irreversible": "No se puede deshacer automáticamente.",
   "agent.toolPermission.risk.network": "Envía datos a través de la red u obtiene contenido remoto.",
   "agent.toolPermission.risk.title": "Lo que hace esto",
+  "agent.toolPermission.shortcutFocus": "Pulsa Tab para enfocar la tarjeta de aprobación y usar sus atajos.",
   "agent.toolPermission.source": "De",
   "agent.toolPermission.subagent": "Subagente",
   "agent.toolPermission.title": "Se requiere aprobación",

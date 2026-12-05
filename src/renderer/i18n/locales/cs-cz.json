@@ -619,6 +619,7 @@
   "agent.toolPermission.risk.irreversible": "Nelze automaticky vrátit zpět.",
   "agent.toolPermission.risk.network": "Odesílá data po síti nebo načítá vzdálený obsah.",
   "agent.toolPermission.risk.title": "Co tato akce dělá",
+  "agent.toolPermission.shortcutFocus": "Klávesou Tab přesuňte fokus na kartu schválení, abyste mohli použít její klávesové zkratky.",
   "agent.toolPermission.source": "Od",
   "agent.toolPermission.subagent": "Subagent",
   "agent.toolPermission.title": "Vyžadováno schválení",

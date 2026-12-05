@@ -619,6 +619,7 @@
   "agent.toolPermission.risk.irreversible": "Cannot be undone automatically.",
   "agent.toolPermission.risk.network": "Sends data over the network or fetches remote content.",
   "agent.toolPermission.risk.title": "What this does",
+  "agent.toolPermission.shortcutFocus": "Tab to the approval card to use its shortcuts.",
   "agent.toolPermission.source": "From",
   "agent.toolPermission.subagent": "Subagent",
   "agent.toolPermission.title": "Approval required",

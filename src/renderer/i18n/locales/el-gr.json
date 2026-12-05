@@ -619,6 +619,7 @@
   "agent.toolPermission.risk.irreversible": "Δεν μπορεί να αναιρεθεί αυτόματα.",
   "agent.toolPermission.risk.network": "Αποστέλλει δεδομένα μέσω δικτύου ή λαμβάνει απομακρυσμένο περιεχόμενο.",
   "agent.toolPermission.risk.title": "Τι κάνει αυτό",
+  "agent.toolPermission.shortcutFocus": "Πατήστε Tab για να εστιάσετε στην κάρτα έγκρισης και να χρησιμοποιήσετε τις συντομεύσεις της.",
   "agent.toolPermission.source": "Από",
   "agent.toolPermission.subagent": "Υποπράκτορας",
   "agent.toolPermission.title": "Απαιτείται έγκριση",

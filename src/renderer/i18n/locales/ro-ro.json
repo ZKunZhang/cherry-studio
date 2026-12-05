@@ -619,6 +619,7 @@
   "agent.toolPermission.risk.irreversible": "Nu poate fi anulat automat.",
   "agent.toolPermission.risk.network": "Trimite date prin rețea sau preia conținut la distanță.",
   "agent.toolPermission.risk.title": "Ce face această acțiune",
+  "agent.toolPermission.shortcutFocus": "Apasă Tab pentru a muta focalizarea pe cardul de aprobare și a folosi comenzile sale rapide.",
   "agent.toolPermission.source": "De la",
   "agent.toolPermission.subagent": "Subagent",
   "agent.toolPermission.title": "Este necesară aprobarea",

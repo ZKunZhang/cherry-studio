@@ -619,6 +619,7 @@
   "agent.toolPermission.risk.irreversible": "Non può essere annullato automaticamente.",
   "agent.toolPermission.risk.network": "Invia dati tramite la rete o recupera contenuti remoti.",
   "agent.toolPermission.risk.title": "Cosa fa questa azione",
+  "agent.toolPermission.shortcutFocus": "Premi Tab per spostare il focus sulla scheda di approvazione e usare le sue scorciatoie.",
   "agent.toolPermission.source": "Da",
   "agent.toolPermission.subagent": "Sottoagente",
   "agent.toolPermission.title": "Approvazione richiesta",

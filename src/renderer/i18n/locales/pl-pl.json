@@ -633,6 +633,7 @@
   "agent.toolPermission.risk.irreversible": "Nie można automatycznie cofnąć.",
   "agent.toolPermission.risk.network": "Wysyła dane przez sieć lub pobiera zdalną zawartość.",
   "agent.toolPermission.risk.title": "Działanie narzędzia",
+  "agent.toolPermission.shortcutFocus": "Użyj klawisza Tab, aby przenieść fokus na kartę zatwierdzania i skorzystać z jej skrótów.",
   "agent.toolPermission.source": "Od",
   "agent.toolPermission.subagent": "Podagent",
   "agent.toolPermission.title": "Wymagane zatwierdzenie",

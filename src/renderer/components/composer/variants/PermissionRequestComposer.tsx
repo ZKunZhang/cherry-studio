@@ -1,6 +1,5 @@
 import { ArrowUpRight, ChevronDown, Loader2, ShieldCheck, TriangleAlert } from 'lucide-react'
-import { type ComponentType, useCallback, useLayoutEffect, useRef, useState } from 'react'
-import { useHotkeys } from 'react-hotkeys-hook'
+import { type ComponentType, type KeyboardEvent, useCallback, useId, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import useSWRImmutable from 'swr/immutable'
 
@@ -50,14 +49,6 @@ const AGENT_CONFIG_TITLE_KEYS: Record<AgentConfigToolKind, string> = {
   create_assistant: 'agent.toolPermission.agent_config.title.create_assistant',
   update: 'agent.toolPermission.agent_config.title.update',
   self_update: 'agent.toolPermission.agent_config.title.self_update'
-}
-
-function isHandledElsewhere(event: KeyboardEvent) {
-  return (
-    event.defaultPrevented ||
-    event.isComposing ||
-    (event.key === 'Enter' && event.target instanceof Element && !!event.target.closest('button, [role="button"]'))
-  )
 }
 
 const LOCAL_PERMISSION_LABEL_KEYS = {
@@ -432,6 +423,8 @@ export default function PermissionRequestComposer({
   onOpenSource
 }: PermissionRequestComposerProps) {
   const { t } = useTranslation()
+  const titleId = useId()
+  const shortcutHintId = useId()
   const [evidenceApprovalId, setEvidenceApprovalId] = useState<string | null>(null)
   const [submittingApprovalId, setSubmittingApprovalId] = useState<string | null>(null)
   const [rejectionDraft, setRejectionDraft] = useState({ approvalId: request.approvalId, value: '', expanded: false })
@@ -545,48 +538,44 @@ export default function PermissionRequestComposer({
     )
   }, [isSubmitting, rejectionReason, request.match, respond])
 
-  useHotkeys(
-    'enter',
-    () => {
-      if (localOptions) {
-        if (!isSubmitting && primaryAllowOption) {
-          void respond(
-            {
-              match: request.match,
-              approved: true,
-              updatedInput: { localPermissionOption: primaryAllowOption.optionId }
-            },
-            'approve'
-          )
-        }
-        return
-      }
-      void (hasRejectionReason ? deny() : approve())
-    },
-    { enabled: keyboardShortcuts, preventDefault: true, ignoreEventWhen: isHandledElsewhere },
-    [approve, deny, hasRejectionReason, isSubmitting, localOptions, primaryAllowOption, request.match, respond]
-  )
-  useHotkeys(
-    'esc',
-    () => {
-      if (localOptions) {
-        if (!isSubmitting && primaryRejectOption) {
-          void respond(
-            {
-              match: request.match,
-              approved: false,
-              updatedInput: { localPermissionOption: primaryRejectOption.optionId }
-            },
-            'deny'
-          )
-        }
-        return
-      }
-      void deny()
-    },
-    { enabled: keyboardShortcuts, preventDefault: true, ignoreEventWhen: isHandledElsewhere },
-    [deny, isSubmitting, localOptions, primaryRejectOption, request.match, respond]
-  )
+  const hasShortcuts = keyboardShortcuts && (!localOptions || !!primaryAllowOption || !!primaryRejectOption)
+
+  function handleShortcut(event: KeyboardEvent<HTMLElement>) {
+    if (
+      !hasShortcuts ||
+      event.defaultPrevented ||
+      event.nativeEvent.isComposing ||
+      event.repeat ||
+      event.altKey ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.shiftKey ||
+      !event.currentTarget.contains(event.target as Node)
+    ) {
+      return
+    }
+
+    const isDeny = event.key === 'Escape'
+    if (!isDeny && (event.key !== 'Enter' || event.target !== event.currentTarget)) return
+
+    if (localOptions) {
+      const option = isDeny ? primaryRejectOption : primaryAllowOption
+      if (isSubmitting || !option) return
+      event.preventDefault()
+      void respond(
+        {
+          match: request.match,
+          approved: !isDeny,
+          updatedInput: { localPermissionOption: option.optionId }
+        },
+        isDeny ? 'deny' : 'approve'
+      )
+      return
+    }
+
+    event.preventDefault()
+    void (isDeny || hasRejectionReason ? deny() : approve())
+  }
 
   return (
     <div
@@ -595,10 +584,15 @@ export default function PermissionRequestComposer({
       // composers re-enable interaction on their own root.
       className={cn('pointer-events-auto relative z-2 flex min-w-0 flex-col px-4.5 pt-0 pb-4.5', className)}>
       <div
-        className="min-w-0 overflow-hidden rounded-[17px] border-[0.5px] border-border p-2.5 shadow-[0_1px_5px_rgba(15,23,42,0.05)] backdrop-blur dark:shadow-[0_1px_5px_rgba(0,0,0,0.14)]"
+        role="group"
+        aria-labelledby={titleId}
+        aria-describedby={hasShortcuts ? shortcutHintId : undefined}
+        tabIndex={hasShortcuts ? 0 : undefined}
+        onKeyDown={handleShortcut}
+        className="min-w-0 overflow-hidden rounded-[17px] border-[0.5px] border-border p-2.5 shadow-[0_1px_5px_rgba(15,23,42,0.05)] backdrop-blur focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-hidden focus-visible:ring-inset dark:shadow-[0_1px_5px_rgba(0,0,0,0.14)]"
         style={{ backgroundColor: 'color-mix(in srgb, var(--background) 88%, transparent)' }}>
         <div className="flex min-w-0 items-center gap-2 px-1">
-          <h2 className="flex shrink-0 items-center gap-2 font-semibold text-foreground text-sm leading-5">
+          <h2 id={titleId} className="flex shrink-0 items-center gap-2 font-semibold text-foreground text-sm leading-5">
             <span className="inline-flex shrink-0 text-muted-foreground">
               <ShieldCheck aria-hidden="true" className="size-4" />
             </span>
@@ -716,11 +710,7 @@ export default function PermissionRequestComposer({
                 placeholder={t('agent.toolPermission.reasonPlaceholder')}
                 className="mt-1 min-h-14 resize-none px-3 py-2 text-sm"
                 onValueChange={(value) => setRejectionDraft({ approvalId: request.approvalId, value, expanded: true })}
-                onKeyDown={(event) => {
-                  if (event.key !== 'Enter' || event.shiftKey || event.nativeEvent.isComposing) return
-                  event.preventDefault()
-                  void (hasRejectionReason ? deny() : approve())
-                }}
+                onKeyDown={handleShortcut}
               />
             ) : null}
           </div>
@@ -823,6 +813,11 @@ export default function PermissionRequestComposer({
             </>
           )}
         </div>
+        {hasShortcuts && (
+          <p id={shortcutHintId} className="mt-1 px-1 text-muted-foreground text-xs">
+            {t('agent.toolPermission.shortcutFocus')}
+          </p>
+        )}
       </div>
     </div>
   )

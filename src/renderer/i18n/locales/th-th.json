@@ -619,6 +619,7 @@
   "agent.toolPermission.risk.irreversible": "ไม่สามารถยกเลิกได้โดยอัตโนมัติ",
   "agent.toolPermission.risk.network": "ส่งข้อมูลผ่านเครือข่ายหรือดึงเนื้อหาระยะไกล",
   "agent.toolPermission.risk.title": "สิ่งที่คำสั่งนี้ทำ",
+  "agent.toolPermission.shortcutFocus": "กด Tab เพื่อย้ายโฟกัสไปยังการ์ดอนุมัติแล้วใช้แป้นพิมพ์ลัดของการ์ด",
   "agent.toolPermission.source": "จาก",
   "agent.toolPermission.subagent": "เอเจนต์ย่อย",
   "agent.toolPermission.title": "ต้องได้รับการอนุมัติ",

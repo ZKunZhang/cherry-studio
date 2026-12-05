@@ -50,6 +50,7 @@ vi.mock('react-i18next', async (importOriginal) => ({
           'message.tools.labels.tool': 'Tool',
           'message.tools.sections.input': 'Input',
           'agent.toolPermission.title': 'Approval required',
+          'agent.toolPermission.shortcutFocus': 'Tab to the approval card to use its shortcuts.',
           'agent.toolPermission.source': 'From',
           'agent.toolPermission.subagent': 'Subagent',
           'agent.toolPermission.background': 'Background task',
@@ -221,7 +222,7 @@ describe('PermissionRequestComposer', () => {
     expect(secondaryAllow.className).toContain('bg-secondary')
     expect(primaryReject.className).toContain('border-border')
 
-    fireEvent.keyDown(document, { key: 'Enter' })
+    fireEvent.keyDown(screen.getByRole('group', { name: 'Approval required' }), { key: 'Enter' })
     await waitFor(() =>
       expect(onRespond).toHaveBeenCalledWith({
         match: request.match,
@@ -237,7 +238,7 @@ describe('PermissionRequestComposer', () => {
     nextRequest.toolResponse.arguments = request.toolResponse.arguments
     rerender(<PermissionRequestComposer request={nextRequest} onRespond={onRespond} />)
 
-    fireEvent.keyDown(document, { key: 'Escape' })
+    fireEvent.keyDown(screen.getByRole('group', { name: 'Approval required' }), { key: 'Escape' })
     await waitFor(() =>
       expect(onRespond).toHaveBeenCalledWith({
         match: nextRequest.match,
@@ -247,7 +248,7 @@ describe('PermissionRequestComposer', () => {
     )
   })
 
-  // Catch evidence disclosure accidentally granting permission through the global Enter shortcut.
+  // Opening evidence with Enter must not grant tool permission.
   it('shows execution facts and lets the user inspect evidence before granting one invocation', async () => {
     const user = userEvent.setup()
     const onRespond = vi.fn()
@@ -280,6 +281,7 @@ describe('PermissionRequestComposer', () => {
       <PermissionRequestComposer request={makeRequest({ source })} onRespond={onRespond} onOpenSource={onOpenSource} />
     )
 
+    await user.tab()
     await user.tab()
     await user.keyboard('{Enter}')
 
@@ -443,11 +445,34 @@ describe('PermissionRequestComposer', () => {
     expect(screen.getByText('Run the focused tests')).toBeInTheDocument()
   })
 
-  it('approves when Enter is pressed outside editable controls', async () => {
+  it('keeps Enter and Escape from deciding a pending approval after focus leaves the card', async () => {
+    const user = userEvent.setup()
+    const onRespond = vi.fn().mockResolvedValue(undefined)
+    render(
+      <>
+        <button type="button">Sidebar</button>
+        <PermissionRequestComposer request={makeRequest()} onRespond={onRespond} />
+      </>
+    )
+
+    const sidebar = screen.getByRole('button', { name: 'Sidebar' })
+    await user.click(sidebar)
+    await user.keyboard('{Enter}{Escape}')
+    expect(onRespond).not.toHaveBeenCalled()
+
+    await user.tab()
+    const card = screen.getByRole('group', { name: 'Approval required' })
+    expect(card).toHaveFocus()
+    expect(card).toHaveAccessibleDescription('Tab to the approval card to use its shortcuts.')
+    await user.keyboard('{Enter}')
+    expect(onRespond).toHaveBeenCalledExactlyOnceWith({ match: makeRequest().match, approved: true })
+  })
+
+  it('approves when Enter is pressed on the focused approval card', async () => {
     const onRespond = vi.fn().mockResolvedValue(undefined)
     render(<PermissionRequestComposer request={makeRequest()} onRespond={onRespond} />)
 
-    fireEvent.keyDown(document, { key: 'Enter' })
+    fireEvent.keyDown(screen.getByRole('group', { name: 'Approval required' }), { key: 'Enter' })
 
     await waitFor(() => expect(onRespond).toHaveBeenCalledTimes(1))
     expect(onRespond).toHaveBeenCalledWith({
@@ -456,16 +481,47 @@ describe('PermissionRequestComposer', () => {
     })
   })
 
-  it('denies when Escape is pressed outside editable controls', async () => {
+  it('denies when Escape is pressed on the focused approval card', async () => {
     const onRespond = vi.fn().mockResolvedValue(undefined)
     render(<PermissionRequestComposer request={makeRequest()} onRespond={onRespond} />)
 
-    fireEvent.keyDown(document, { key: 'Escape' })
+    fireEvent.keyDown(screen.getByRole('group', { name: 'Approval required' }), { key: 'Escape' })
 
     await waitFor(() => expect(onRespond).toHaveBeenCalledTimes(1))
     expect(onRespond).toHaveBeenCalledWith({
       match: makeRequest().match,
       approved: false
+    })
+  })
+
+  it('does not decide when Enter or Escape is part of text composition', () => {
+    const onRespond = vi.fn().mockResolvedValue(undefined)
+    render(<PermissionRequestComposer request={makeRequest()} onRespond={onRespond} />)
+    const card = screen.getByRole('group', { name: 'Approval required' })
+
+    fireEvent.keyDown(card, { key: 'Enter', isComposing: true })
+    fireEvent.keyDown(card, { key: 'Escape', isComposing: true })
+
+    expect(onRespond).not.toHaveBeenCalled()
+  })
+
+  it('requires explicit activation when approval shortcuts are disabled', async () => {
+    const user = userEvent.setup()
+    const onRespond = vi.fn().mockResolvedValue(undefined)
+    render(<PermissionRequestComposer request={makeRequest()} onRespond={onRespond} keyboardShortcuts={false} />)
+
+    await user.click(screen.getByRole('button', { name: 'Reason for rejection (optional)' }))
+    await user.type(
+      screen.getByRole('textbox', { name: 'Reason for rejection (optional)' }),
+      'use a copy{Enter}{Escape}'
+    )
+    expect(onRespond).not.toHaveBeenCalled()
+
+    await user.click(screen.getByRole('button', { name: 'Deny' }))
+    expect(onRespond).toHaveBeenCalledExactlyOnceWith({
+      match: makeRequest().match,
+      approved: false,
+      reason: 'use a copy'
     })
   })
 
@@ -505,7 +561,7 @@ describe('PermissionRequestComposer', () => {
     })
   })
 
-  it('keeps Escape inside the rejection reason from triggering the global deny shortcut', async () => {
+  it('denies with the typed reason when Escape is pressed inside the rejection reason', async () => {
     const user = userEvent.setup()
     const onRespond = vi.fn().mockResolvedValue(undefined)
     render(<PermissionRequestComposer request={makeRequest()} onRespond={onRespond} />)
@@ -513,9 +569,13 @@ describe('PermissionRequestComposer', () => {
     await user.click(screen.getByRole('button', { name: 'Reason for rejection (optional)' }))
     const reason = screen.getByRole('textbox', { name: 'Reason for rejection (optional)' })
     await user.click(reason)
-    await user.keyboard('{Escape}')
+    await user.keyboard('use a copy{Escape}')
 
-    expect(onRespond).not.toHaveBeenCalled()
+    expect(onRespond).toHaveBeenCalledExactlyOnceWith({
+      match: makeRequest().match,
+      approved: false,
+      reason: 'use a copy'
+    })
   })
 
   it('keeps Shift+Enter as a newline inside the rejection reason', async () => {
@@ -532,14 +592,14 @@ describe('PermissionRequestComposer', () => {
     expect(reason).toHaveValue('use a copy\ninstead')
   })
 
-  it('denies rather than approves when Enter is pressed outside a filled rejection reason', async () => {
+  it('denies rather than approves when Enter is pressed on the card with a filled rejection reason', async () => {
     const user = userEvent.setup()
     const onRespond = vi.fn().mockResolvedValue(undefined)
     render(<PermissionRequestComposer request={makeRequest()} onRespond={onRespond} />)
 
     await user.click(screen.getByRole('button', { name: 'Reason for rejection (optional)' }))
     await user.type(screen.getByRole('textbox', { name: 'Reason for rejection (optional)' }), 'use a copy instead')
-    fireEvent.keyDown(document, { key: 'Enter' })
+    fireEvent.keyDown(screen.getByRole('group', { name: 'Approval required' }), { key: 'Enter' })
 
     await waitFor(() => expect(onRespond).toHaveBeenCalledTimes(1))
     expect(onRespond).toHaveBeenCalledWith({
@@ -814,7 +874,7 @@ describe('PermissionRequestComposer', () => {
     }
     const { rerender } = render(<PermissionRequestComposer request={request} onRespond={onRespond} />)
     expect(screen.getAllByText('Repeated security warning')).toHaveLength(1)
-    fireEvent.keyDown(document, { key: 'Enter' })
+    fireEvent.keyDown(screen.getByRole('group', { name: 'Approval required' }), { key: 'Enter' })
     await waitFor(() =>
       expect(onRespond).toHaveBeenCalledWith({
         match: request.match,
@@ -829,7 +889,7 @@ describe('PermissionRequestComposer', () => {
     })
     nextRequest.toolResponse.arguments = request.toolResponse.arguments
     rerender(<PermissionRequestComposer request={nextRequest} onRespond={onRespond} />)
-    fireEvent.keyDown(document, { key: 'Escape' })
+    fireEvent.keyDown(screen.getByRole('group', { name: 'Approval required' }), { key: 'Escape' })
     await waitFor(() =>
       expect(onRespond).toHaveBeenCalledWith({
         match: nextRequest.match,
@@ -874,8 +934,8 @@ describe('PermissionRequestComposer', () => {
     }
 
     render(<PermissionRequestComposer request={request} onRespond={onRespond} />)
-    fireEvent.keyDown(document, { key: 'Enter' })
-    fireEvent.keyDown(document, { key: 'Escape' })
+    fireEvent.keyDown(screen.getByRole('group', { name: 'Approval required' }), { key: 'Enter' })
+    fireEvent.keyDown(screen.getByRole('group', { name: 'Approval required' }), { key: 'Escape' })
     expect(onRespond).not.toHaveBeenCalled()
 
     await userEvent.click(screen.getByRole('button', { name: 'Reject every workspace check' }))
@@ -979,7 +1039,7 @@ describe('PermissionRequestComposer', () => {
       .map((button) => button.textContent?.replace(/\s+/g, ' ').trim())
     expect(buttonTexts).toEqual(['AllowEnter', 'DenyEsc', 'Always deny host: github.com', 'Cancel'])
 
-    fireEvent.keyDown(document, { key: 'Escape' })
+    fireEvent.keyDown(screen.getByRole('group', { name: 'Approval required' }), { key: 'Escape' })
     await waitFor(() =>
       expect(onRespond).toHaveBeenCalledWith({
         match: request.match,

@@ -619,6 +619,7 @@
   "agent.toolPermission.risk.irreversible": "無法自動復原。",
   "agent.toolPermission.risk.network": "透過網路傳送資料或取得遠端內容。",
   "agent.toolPermission.risk.title": "此動作的作用",
+  "agent.toolPermission.shortcutFocus": "按 Tab 將焦點移到核准卡片，即可使用卡片的快速鍵。",
   "agent.toolPermission.source": "來自",
   "agent.toolPermission.subagent": "子代理",
   "agent.toolPermission.title": "需要你的核准",

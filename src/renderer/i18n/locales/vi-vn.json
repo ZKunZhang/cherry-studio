@@ -619,6 +619,7 @@
   "agent.toolPermission.risk.irreversible": "Không thể tự động hoàn tác.",
   "agent.toolPermission.risk.network": "Gửi dữ liệu qua mạng hoặc tìm nạp nội dung từ xa.",
   "agent.toolPermission.risk.title": "Hành động này làm gì",
+  "agent.toolPermission.shortcutFocus": "Nhấn Tab để chuyển tiêu điểm đến thẻ phê duyệt và dùng các phím tắt của thẻ.",
   "agent.toolPermission.source": "Từ",
   "agent.toolPermission.subagent": "Tác nhân phụ",
   "agent.toolPermission.title": "Cần phê duyệt",

@@ -85,6 +85,11 @@ Shell commands are shown in full in a scrollable, copyable preview. The optional
 rejection reason expands on demand. Opening task details or expanding the reason
 with Enter never submits an approval decision.
 
+Use Tab to focus the approval card. Enter selects its primary action, or denies
+with the reason when one is entered. Escape denies from within the card. If the
+runtime only offers persistent permission choices, activate the desired button
+explicitly. Other parts of the window keep their own keyboard actions.
+
 ## End-to-end flow
 
 1. **Tool needs approval** — at `execute` time, the wrapper checks

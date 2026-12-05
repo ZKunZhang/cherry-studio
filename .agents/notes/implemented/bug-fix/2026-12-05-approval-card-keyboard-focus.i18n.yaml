@@ -1,0 +1,5 @@
+# Bilingual-pair consistency record (docs/dev/i18n/README.md).
+# After editing either side, update its counterpart and re-record with:
+#   pnpm docs:check-pairing --write .agents/notes/implemented/bug-fix/2026-12-05-approval-card-keyboard-focus.md
+2026-12-05-approval-card-keyboard-focus.md: ec23b9c14b0b9371320dba6597c21c865410695a
+2026-12-05-approval-card-keyboard-focus.zh.md: f0044bb1532237a2823b75fc15dd3f7588cc87a3

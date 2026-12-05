@@ -619,6 +619,7 @@
   "agent.toolPermission.risk.irreversible": "Kann nicht automatisch rückgängig gemacht werden.",
   "agent.toolPermission.risk.network": "Sendet Daten über das Netzwerk oder ruft Remote-Inhalte ab.",
   "agent.toolPermission.risk.title": "Was dies bewirkt",
+  "agent.toolPermission.shortcutFocus": "Setze den Fokus mit der Tabulatortaste auf die Freigabekarte, um ihre Tastenkürzel zu nutzen.",
   "agent.toolPermission.source": "Von",
   "agent.toolPermission.subagent": "Unteragent",
   "agent.toolPermission.title": "Genehmigung erforderlich",

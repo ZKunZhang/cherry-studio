@@ -633,6 +633,7 @@
   "agent.toolPermission.risk.irreversible": "Нельзя отменить автоматически.",
   "agent.toolPermission.risk.network": "Отправляет данные по сети или получает удалённое содержимое.",
   "agent.toolPermission.risk.title": "Что делает это действие",
+  "agent.toolPermission.shortcutFocus": "Нажмите Tab, чтобы перевести фокус на карточку подтверждения и использовать её сочетания клавиш.",
   "agent.toolPermission.source": "Источник",
   "agent.toolPermission.subagent": "Субагент",
   "agent.toolPermission.title": "Требуется одобрение",

@@ -619,6 +619,7 @@
   "agent.toolPermission.risk.irreversible": "Ne peut pas être annulé automatiquement.",
   "agent.toolPermission.risk.network": "Envoie des données sur le réseau ou récupère du contenu distant.",
   "agent.toolPermission.risk.title": "Ce que fait cette action",
+  "agent.toolPermission.shortcutFocus": "Utilisez Tab pour placer le focus sur la carte d’approbation et utiliser ses raccourcis.",
   "agent.toolPermission.source": "De",
   "agent.toolPermission.subagent": "Sous-agent",
   "agent.toolPermission.title": "Approbation requise",

@@ -619,6 +619,7 @@
   "agent.toolPermission.risk.irreversible": "Não pode ser anulado automaticamente.",
   "agent.toolPermission.risk.network": "Envia dados pela rede ou obtém conteúdo remoto.",
   "agent.toolPermission.risk.title": "O que isto faz",
+  "agent.toolPermission.shortcutFocus": "Prima Tab para focar o cartão de aprovação e usar os respetivos atalhos.",
   "agent.toolPermission.source": "De",
   "agent.toolPermission.subagent": "Subagente",
   "agent.toolPermission.title": "Aprovação necessária",

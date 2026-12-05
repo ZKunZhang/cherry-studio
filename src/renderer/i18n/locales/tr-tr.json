@@ -619,6 +619,7 @@
   "agent.toolPermission.risk.irreversible": "Otomatik olarak geri alınamaz.",
   "agent.toolPermission.risk.network": "Ağ üzerinden veri gönderir veya uzak içerik alır.",
   "agent.toolPermission.risk.title": "Bu işlemin yaptığı",
+  "agent.toolPermission.shortcutFocus": "Onay kartına odaklanıp kısayollarını kullanmak için Tab tuşuna basın.",
   "agent.toolPermission.source": "Kaynak",
   "agent.toolPermission.subagent": "Alt ajan",
   "agent.toolPermission.title": "Onay gerekli",

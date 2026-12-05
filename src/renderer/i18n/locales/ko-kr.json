@@ -619,6 +619,7 @@
   "agent.toolPermission.risk.irreversible": "자동으로 되돌릴 수 없습니다.",
   "agent.toolPermission.risk.network": "네트워크로 데이터를 전송하거나 원격 콘텐츠를 가져옵니다.",
   "agent.toolPermission.risk.title": "수행할 작업",
+  "agent.toolPermission.shortcutFocus": "Tab 키로 승인 카드에 포커스를 옮기면 단축키를 사용할 수 있습니다.",
   "agent.toolPermission.source": "출처",
   "agent.toolPermission.subagent": "하위 에이전트",
   "agent.toolPermission.title": "승인 필요",
