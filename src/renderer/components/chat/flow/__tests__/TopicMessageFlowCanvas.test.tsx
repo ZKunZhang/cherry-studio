@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { TOPIC_MESSAGE_FLOW_NODE_TYPE, TopicMessageFlowCanvas, type TopicMessageFlowLayout } from '../index'
-import type { TopicMessageFlowNodeModel } from '../types'
+import type { TopicMessageFlowEdgeModel, TopicMessageFlowNodeModel } from '../types'
 
 const { setViewportMock } = vi.hoisted(() => ({
   setViewportMock: vi.fn()
@@ -53,7 +53,7 @@ vi.mock('@xyflow/react', async () => {
     }: {
       children: ReactNode
       defaultViewport?: { x: number; y: number; zoom: number }
-      edges: unknown[]
+      edges: TopicMessageFlowEdgeModel[]
       fitView?: boolean
       fitViewOptions?: { maxZoom?: number; padding?: number }
       maxZoom?: number
@@ -81,6 +81,7 @@ vi.mock('@xyflow/react', async () => {
         'div',
         {
           'data-edges': edges.length,
+          'data-animated-edges': edges.filter((edge) => edge.animated).length,
           'data-default-x': defaultViewport?.x,
           'data-default-y': defaultViewport?.y,
           'data-default-zoom': defaultViewport?.zoom,
@@ -192,6 +193,14 @@ describe('TopicMessageFlowCanvas', () => {
   afterEach(() => {
     clientWidthSpy.mockRestore()
     clientHeightSpy.mockRestore()
+  })
+
+  it('keeps the active path visible without starting a React Flow edge animation', async () => {
+    render(<TopicMessageFlowCanvas graph={graph} onNodeSelect={vi.fn()} />)
+
+    const flow = await screen.findByTestId('react-flow')
+    expect(flow).toHaveAttribute('data-edges', '1')
+    expect(flow).toHaveAttribute('data-animated-edges', '0')
   })
 
   it('centers a distant active node instead of the root', async () => {

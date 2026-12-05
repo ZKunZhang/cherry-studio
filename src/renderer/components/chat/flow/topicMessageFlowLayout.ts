@@ -124,7 +124,6 @@ function toReactFlowEdge(edge: TopicMessageFlowGraphEdge): TopicMessageFlowEdgeM
       ...edge.data,
       state
     },
-    animated: state === 'active',
     selectable: false,
     interactionWidth: state === 'active' ? 20 : 12,
     markerEnd: {

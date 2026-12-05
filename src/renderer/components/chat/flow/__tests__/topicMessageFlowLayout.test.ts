@@ -161,6 +161,8 @@ describe('topicMessageFlowLayout', () => {
     const inactiveEdge = getEdge(layout.edges, 'root', 'answer-inactive')
 
     expect(activeEdge.data?.state).toBe('active')
+    expect(activeEdge.animated).not.toBe(true)
+    expect(activeEdge.style).toMatchObject({ stroke: 'var(--success)', strokeDasharray: '4 4' })
 
     expect(siblingEdge.data?.state).toBe('sibling')
 

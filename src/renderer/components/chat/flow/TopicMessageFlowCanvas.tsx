@@ -133,7 +133,6 @@ const TopicMessageFlowCanvas = ({
       graph.edges.map((edge) => ({
         ...edge,
         type: edge.type ?? 'smoothstep',
-        animated: edge.animated ?? edge.data?.isActivePath ?? false,
         style: getEdgeStyle(edge)
       })),
     [graph.edges]
