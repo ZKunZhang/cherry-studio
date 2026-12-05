@@ -41,14 +41,6 @@ const defaultModelId = 'custom-provider::custom-model'
 vi.mock('@renderer/ipc', () => ({ ipcApi: { request: mocks.request } }))
 vi.mock('@renderer/i18n/resolver', () => ({ default: { t: (key: keyof typeof enUS) => enUS[key] } }))
 
-vi.mock('@cherrystudio/ui', () => ({
-  Button: ({ children, ...props }: React.ButtonHTMLAttributes<HTMLButtonElement>) => (
-    <button type="button" {...props}>
-      {children}
-    </button>
-  )
-}))
-
 vi.mock('@renderer/hooks/useTimer', () => ({
   useTimer: () => ({
     setTimeoutTimer: (_key: string, callback: () => void | Promise<void>) => {
@@ -261,8 +253,8 @@ required service tier.`
     expect(container).not.toHaveTextContent(/quota exhausted/i)
     await user.click(screen.getByRole('button', { name: GO_TO_SETTINGS_LABEL }))
     expect(navigateErrorTarget).toHaveBeenCalledWith('/settings/provider?id=groq')
-    await user.click(screen.getByText(enUS['common.detail'], { exact: true }))
-    expect(openErrorDetail).toHaveBeenCalledWith(
+    await user.click(screen.getByRole('button', { name: enUS['common.detail'] }))
+    expect(openErrorDetail).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({ error: expect.objectContaining({ message: groqBody }) })
     )
   })
@@ -366,6 +358,22 @@ required service tier.`
     expect(container).toHaveTextContent(enUS['error.claude_code_session_bus_missing'])
     expect(container).toHaveTextContent(enUS['error.claude_code_session_bus_missing_detail'])
     expect(diagnoseMessageError).not.toHaveBeenCalled()
+  })
+
+  it.each(['{Enter}', ' '])('opens error details once when the focused action receives %j', async (key) => {
+    const user = userEvent.setup()
+    const openErrorDetail = vi.fn()
+    mocks.actions = { openErrorDetail }
+    mocks.translations.set('common.detail', enUS['common.detail'])
+    const error = { name: 'Error', message: 'boom', stack: null }
+    const partId = 'message-1-part-0'
+    render(<ErrorBlock partId={partId} error={error} message={message} />)
+
+    await user.tab()
+    expect(screen.getByRole('button', { name: enUS['common.detail'] })).toHaveFocus()
+
+    await user.keyboard(key)
+    expect(openErrorDetail).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ error, message, partId }))
   })
 
   it('hides mutation and detail affordances when capabilities are unavailable', () => {

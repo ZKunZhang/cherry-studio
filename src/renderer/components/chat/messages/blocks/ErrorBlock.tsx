@@ -30,7 +30,6 @@ import { getMessageListItemModel } from '../utils/messageListItem'
 const logger = loggerService.withContext('ErrorBlock')
 const HTTP_ERROR_CODES = [400, 401, 402, 403, 404, 413, 429, 500, 502, 503, 504]
 const ERROR_DESCRIPTION_COLOR = 'var(--muted-foreground)'
-const ERROR_DETAIL_COLOR = 'var(--foreground-tertiary)'
 
 interface Props {
   partId: string
@@ -355,12 +354,18 @@ const MessageErrorInfo: React.FC<{
           </Button>
         )}
         {canOpenDetail && (
-          <div
-            className="ml-auto inline-flex items-center gap-0.5 text-xs transition-colors duration-150 group-hover:text-foreground"
-            style={{ color: ERROR_DETAIL_COLOR }}>
+          <Button
+            type="button"
+            size="sm"
+            variant="link"
+            className="ml-auto gap-0.5 px-0 text-foreground-tertiary hover:text-foreground focus-visible:text-foreground"
+            onClick={(event) => {
+              event.stopPropagation()
+              showErrorDetail()
+            }}>
             {t('common.detail')}
-            <ChevronRight size={14} />
-          </div>
+            <ChevronRight aria-hidden="true" className="size-3.5" />
+          </Button>
         )}
       </div>
     </div>
