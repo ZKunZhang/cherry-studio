@@ -6,6 +6,7 @@ import { application } from '@application'
 import { type AiPlugin, definePlugin } from '@cherrystudio/ai-core'
 import { assistantDataService } from '@data/services/AssistantService'
 import { projectRuntimeReasoning, providerRegistryService } from '@data/services/ProviderRegistryService'
+import { temporaryChatService } from '@data/services/TemporaryChatService'
 import { topicService } from '@data/services/TopicService'
 import { loggerService } from '@logger'
 import { resolveRequestedMaxOutputTokens } from '@main/ai/contextBuild/resolveOutputReservation'
@@ -483,17 +484,19 @@ async function resolveRequestToolSignals(
   if (!mcpIdList && request.assistantId) {
     mcpIdList = await resolveAssistantMcpToolIds(request.assistantId)
   }
+  const { topicId } = request.conversation
+  const hasPersistentTopic = !!topicId && !temporaryChatService.hasTopic(topicId)
   return {
     mcpToolIds: new Set(mcpIdList ?? []),
     mcpResourceServerIds: new Set(resolveMcpResourceServers(assistant).map((server) => server.id)),
     browserEnabled: Boolean(
-      request.conversation.topicId &&
+      hasPersistentTopic &&
       assistant &&
       assistant.settings.enableBrowser !== false &&
       application.get('PreferenceService').get('app.browser.agent_control.enabled')
     ),
     computerUseEnabled: Boolean(
-      request.conversation.topicId &&
+      hasPersistentTopic &&
       assistant &&
       request.contextOwner !== 'caller' &&
       application.get('PreferenceService').get('app.computer_use.agent_control.enabled')

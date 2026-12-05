@@ -14,6 +14,7 @@ import * as z from 'zod'
 import { generateText as aiCoreGenerateText, resolveLanguageModel, streamText } from '@cherrystudio/ai-core'
 import { modelService } from '@main/data/services/ModelService'
 import { providerService } from '@main/data/services/ProviderService'
+import { temporaryChatService } from '@main/data/services/TemporaryChatService'
 import { FS_READ_TOOL_NAME } from '@shared/ai/builtinTools'
 import {
   createUniqueModelId,
@@ -3012,6 +3013,28 @@ describe('assistant automation tool selection', () => {
       ...Object.keys(temporary.tools ?? {}),
       ...temporary.deferredEntries.map((entry) => entry.name)
     ]).not.toContain('automation_repl')
+  })
+
+  it('does not offer browser or computer automation to an assistant-bound temporary topic', async () => {
+    setAccess(true, true)
+    const assistant = makeAssistant()
+    const topic = temporaryChatService.createTopic({ assistantId: assistant.id })
+    const automationNames = ['automation_repl', 'automation_repl_reset']
+
+    try {
+      const { tools, deferredEntries } = await resolveTools(
+        { conversation: { id: topic.id, topicId: topic.id }, assistantId: assistant.id },
+        assistant,
+        makeModel(),
+        false,
+        []
+      )
+
+      const available = [...Object.keys(tools ?? {}), ...deferredEntries.map(({ name }) => name)]
+      expect(available.filter((name) => automationNames.includes(name))).toEqual([])
+    } finally {
+      temporaryChatService.deleteTopic(topic.id)
+    }
   })
 
   const setAccess = (browser: boolean, computer: boolean) => {
