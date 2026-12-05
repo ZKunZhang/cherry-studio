@@ -29,16 +29,16 @@ const RecallHistoryList = ({ onSelect }: { onSelect: (item: RecallHistoryItem) =
       {historyItems.map((item) => (
         <div
           key={item.id}
-          className="group/hist flex w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1 text-left transition-[color] hover:bg-accent"
+          className="group/hist flex w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1 text-left transition-[color] focus-within:bg-accent hover:bg-accent"
           onClick={() => onSelect(item)}>
-          <button type="button" className="flex min-w-0 flex-1 items-center gap-2 text-left">
+          <button type="button" data-recall-history-query className="flex min-w-0 flex-1 items-center gap-2 text-left">
             <History className="size-3.5 shrink-0 text-foreground-tertiary" />
             <span className="min-w-0 flex-1 truncate text-sm leading-5 text-foreground">{item.query}</span>
           </button>
           <button
             type="button"
             aria-label={t('knowledge.recall.history_remove')}
-            className="shrink-0 cursor-default text-muted-foreground opacity-0 transition-all group-hover/hist:opacity-100 hover:text-destructive"
+            className="shrink-0 cursor-default text-muted-foreground opacity-0 transition-all group-hover/hist:opacity-100 hover:text-destructive focus-visible:opacity-100"
             onClick={(event) => {
               event.stopPropagation()
               removeHistory(item.id)

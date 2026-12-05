@@ -1,5 +1,5 @@
 import { History, Search, Zap } from 'lucide-react'
-import { type FocusEvent, type MouseEvent, useEffect, useRef } from 'react'
+import { type FocusEvent, type KeyboardEvent, type MouseEvent, useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Button, Input, ScrollArea } from '@cherrystudio/ui'
@@ -60,6 +60,44 @@ const RecallSearchBar = () => {
     })
   }
 
+  const handleSearchGroupKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    // Some browsers only identify IME keydowns by key code 229.
+    // oxlint-disable-next-line no-deprecated
+    if (event.defaultPrevented || event.nativeEvent.isComposing || event.keyCode === 229) return
+
+    const fromInput = event.target === queryInputRef.current
+    if (fromInput && event.key === 'Enter' && canSearch) {
+      runSearch()
+      setHistoryOpen(false)
+      return
+    }
+
+    if (
+      !isHistoryVisible ||
+      (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') ||
+      event.altKey ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.shiftKey
+    ) {
+      return
+    }
+
+    const queries = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('[data-recall-history-query]'))
+    const currentIndex = queries.findIndex((button) => button === event.target)
+    if (!fromInput && currentIndex < 0) return
+
+    const direction = event.key === 'ArrowDown' ? 1 : -1
+    const nextQuery = fromInput
+      ? queries.at(direction === 1 ? 0 : -1)
+      : queries[(currentIndex + direction + queries.length) % queries.length]
+    if (!nextQuery) return
+
+    event.preventDefault()
+    event.stopPropagation()
+    nextQuery.focus()
+  }
+
   const keepInputFocus = (event: MouseEvent) => {
     event.preventDefault()
   }
@@ -73,23 +111,14 @@ const RecallSearchBar = () => {
       <div
         ref={searchGroupRef}
         className="relative flex flex-1 items-center gap-1.5 rounded-lg border border-border-subtle bg-transparent px-2.5 py-1.25 transition-all focus-within:border-ring focus-within:ring-1 focus-within:ring-ring/50 focus-within:ring-inset"
-        onBlur={closeHistoryOnFocusLeave}>
+        onBlur={closeHistoryOnFocusLeave}
+        onKeyDown={handleSearchGroupKeyDown}>
         <Search className="size-3.5 shrink-0 text-foreground-tertiary" />
         <Input
           ref={queryInputRef}
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           onFocus={() => setHistoryOpen(hasHistory)}
-          onKeyDown={(event) => {
-            // Some browsers only identify IME keydowns by key code 229.
-            // oxlint-disable-next-line no-deprecated
-            if (event.nativeEvent.isComposing || event.keyCode === 229) return
-
-            if (event.key === 'Enter' && canSearch) {
-              runSearch()
-              setHistoryOpen(false)
-            }
-          }}
           placeholder={t('knowledge.recall.placeholder')}
           className="h-auto flex-1 border-0 bg-transparent px-0 py-0 text-sm leading-5 text-foreground shadow-none placeholder:text-sm placeholder:text-muted-foreground focus-visible:border-0 focus-visible:ring-0"
         />

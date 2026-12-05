@@ -238,6 +238,33 @@ describe('RecallTestPanel', () => {
     }
   )
 
+  it('browses history with arrows and selects a query without searching', async () => {
+    const user = userEvent.setup()
+    render(<RecallTestPanel baseId="base-1" />)
+
+    const input = screen.getByPlaceholderText('输入测试 Query...')
+    await user.type(input, 'draft')
+    const newest = screen.getByRole('button', { name: 'RAG 检索增强生成原理' })
+    const older = screen.getByRole('button', { name: '向量数据库选型对比' })
+
+    expect(fireEvent.keyDown(input, { key: 'ArrowDown', isComposing: true })).toBe(true)
+    expect(input).toHaveFocus()
+
+    await user.keyboard('{ArrowDown}')
+    expect(newest).toHaveFocus()
+    await user.keyboard('{ArrowDown}')
+    expect(older).toHaveFocus()
+    await user.keyboard('{ArrowUp}')
+    expect(newest).toHaveFocus()
+    expect(input).toHaveValue('draft')
+
+    await user.keyboard('{Enter}')
+    expect(input).toHaveValue('RAG 检索增强生成原理')
+    expect(input).toHaveFocus()
+    expect(newest).not.toBeInTheDocument()
+    expect(mockIpcRequest).not.toHaveBeenCalled()
+  })
+
   it('keeps search history open when clicking the focused input again', () => {
     render(<RecallTestPanel baseId="base-1" />)
 
