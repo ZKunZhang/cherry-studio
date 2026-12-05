@@ -8,6 +8,7 @@ import {
   type LanguageModelUsage,
   type ModelMessage,
   stepCountIs,
+  type StepResult,
   type ToolSet,
   type UIMessage,
   type UIMessageChunk
@@ -24,7 +25,12 @@ import { toModelMessages } from '../../messages/messageRules'
 import type { AppProviderSettingsMap } from '../../types'
 import { getTerminalModelError } from '../../utils/retryError'
 import { serializeError } from '../../utils/serializeError'
-import { classifyAiSdkFailure, isMissingFinishReason, MissingFinishReasonError } from './failureFacts'
+import {
+  classifyAiSdkFailure,
+  isMissingFinishReason,
+  MissingFinishReasonError,
+  ProviderContentFilterError
+} from './failureFacts'
 import { logger, safeCall, wrapForwardedHook, wrapToolsWithExecutionHooks } from './loop/hookRunner'
 import { resolveToolLoopTerminalError } from './loop/toolLoopTermination'
 import type { AgentLoopHooks, AgentLoopParams } from './loop/types'
@@ -38,6 +44,18 @@ function normalizeStreamError(error: unknown, providerId: string, modelId: strin
     return new MissingFinishReasonError(error, providerId, modelId)
   }
   return error
+}
+
+function rejectEmptyContentFilteredTurn(
+  steps: readonly StepResult<ToolSet>[],
+  finishReason: FinishReason | undefined,
+  rawFinishReason: string | undefined
+): void {
+  if (finishReason !== 'content-filter' && rawFinishReason !== 'content_filter') return
+  if (steps.some((step) => step.text.trim() || step.toolCalls.length || step.toolResults.length || step.files.length)) {
+    return
+  }
+  throw new ProviderContentFilterError(rawFinishReason)
 }
 
 type ObserverMap = {
@@ -232,6 +250,9 @@ export class Agent<T extends AppProviderKey = AppProviderKey> {
               stopWhen: this.params.options?.stopWhen
             })
       if (terminalError) throw terminalError
+      if (this.params.contextOwner !== 'caller') {
+        rejectEmptyContentFilteredTurn(result.steps, result.finishReason, result.rawFinishReason)
+      }
       await safeCall('onFinish', hooks.onFinish)
       return {
         text: result.text,
@@ -463,6 +484,9 @@ export class Agent<T extends AppProviderKey = AppProviderKey> {
               stopWhen: params.options?.stopWhen
             })
       if (terminalError) throw terminalError
+      if (this.params.contextOwner !== 'caller' && pendingFinish) {
+        rejectEmptyContentFilteredTurn(steps ?? [], pendingFinish.finishReason, steps?.at(-1)?.rawFinishReason)
+      }
       if (pendingFinish) {
         if (!(await commitFinish(pendingFinish))) {
           await safeCall('onAbort', hooks.onAbort)

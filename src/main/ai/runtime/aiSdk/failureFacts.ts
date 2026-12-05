@@ -32,6 +32,16 @@ export class MissingFinishReasonError extends Error {
   }
 }
 
+export class ProviderContentFilterError extends Error {
+  readonly finishReason = 'content-filter'
+  readonly i18nKey = 'diagnosis.content'
+
+  constructor(rawFinishReason: string | undefined) {
+    super(`Provider content filter (${rawFinishReason ?? 'content-filter'}).`)
+    this.name = 'ProviderContentFilterError'
+  }
+}
+
 export function isMissingFinishReason(error: unknown): error is InvalidResponseDataError {
   return InvalidResponseDataError.isInstance(error) && error.message === MISSING_FINISH_REASON_MESSAGE
 }
@@ -77,6 +87,9 @@ export function classifyAiSdkFailure(error: unknown, depth = 0): FailureFacts {
   if (RetryError.isInstance(error) && depth < 3) return classifyAiSdkFailure(error.lastError, depth + 1)
   if (error instanceof ProviderTransportError) {
     return { ...facts, source: 'environment', kind: 'expected', reason: error.reason }
+  }
+  if (error instanceof ProviderContentFilterError) {
+    return { ...facts, source: 'provider', kind: 'expected', reason: 'content' }
   }
   if (error instanceof ProviderContextOverflowError) {
     return { ...facts, source: 'provider', kind: 'expected', reason: error.providerErrorCategory }

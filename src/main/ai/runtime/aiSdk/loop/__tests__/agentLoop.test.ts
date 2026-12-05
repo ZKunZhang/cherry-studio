@@ -1,9 +1,13 @@
+import type { LanguageModelV3StreamPart } from '@ai-sdk/provider'
 import { mockMainLoggerService } from '@test-mocks/MainLoggerService'
-import { APICallError, type ModelMessage, tool, type UIMessageChunk } from 'ai'
+import { APICallError, type ModelMessage, tool, ToolLoopAgent, type UIMessageChunk } from 'ai'
+import { convertArrayToReadableStream, MockLanguageModelV3 } from 'ai/test'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import * as z from 'zod'
 
 import type * as AiCore from '@cherrystudio/ai-core'
+import { serializeError } from '@main/ai/utils/serializeError'
+import { classifyErrorCategory } from '@shared/utils/errorCategory'
 import { getSentryLogContext } from '@shared/utils/sentry'
 
 import { markTrustedLocalToolTerminalFailure } from '../localToolTerminalOutcome'
@@ -116,6 +120,77 @@ describe('Agent', () => {
       }
     }
   )
+
+  describe.each(['generate', 'stream'] as const)('provider content filtering in %s', (mode) => {
+    it.each(['', 'Partial answer'])('classifies the finish based on the available answer %j', async (text) => {
+      const finishReason = { unified: 'content-filter', raw: 'content_filter' } as const
+      const usage = {
+        inputTokens: { total: 1, noCache: 1, cacheRead: undefined, cacheWrite: undefined },
+        outputTokens: { total: text ? 1 : 0, text: text ? 1 : 0, reasoning: undefined }
+      }
+      const parts: LanguageModelV3StreamPart[] = text
+        ? [
+            { type: 'text-start', id: 'answer' },
+            { type: 'text-delta', id: 'answer', delta: text },
+            { type: 'text-end', id: 'answer' }
+          ]
+        : []
+      parts.push({ type: 'finish', finishReason, usage })
+      const model = new MockLanguageModelV3({
+        doGenerate: async () => ({ content: text ? [{ type: 'text', text }] : [], finishReason, usage, warnings: [] }),
+        doStream: async () => ({ stream: convertArrayToReadableStream(parts) })
+      })
+      mockCreateAgent.mockResolvedValue(new ToolLoopAgent({ model }))
+
+      const agent = await makeAgent()
+      const result =
+        mode === 'generate'
+          ? agent.generate({ prompt: 'Example request' })
+          : Array.fromAsync(
+              agent.stream(
+                [{ id: 'user-1', role: 'user', parts: [{ type: 'text', text: 'Example request' }] }],
+                new AbortController().signal
+              )
+            )
+
+      if (text) {
+        if (mode === 'generate') {
+          await expect(result).resolves.toMatchObject({ text, finishReason: 'content-filter' })
+        } else {
+          await expect(result).resolves.toEqual(
+            expect.arrayContaining([
+              expect.objectContaining({ type: 'text-delta', delta: text }),
+              expect.objectContaining({ type: 'finish', finishReason: 'content-filter' })
+            ])
+          )
+        }
+      } else {
+        const error = serializeError(await result.catch((failure) => failure))
+        expect(error.finishReason).toBe('content-filter')
+        expect(error.i18nKey).toBe('diagnosis.content')
+        expect(error.message).toContain('content_filter')
+        const reason = typeof error.finishReason === 'string' ? error.finishReason : undefined
+        expect(classifyErrorCategory({ finishReason: reason })).toBe('content')
+      }
+    })
+  })
+
+  it('keeps earlier tool output when the last step is content-filtered', async () => {
+    const output = { result: 'example result' }
+    const toolOutput = { type: 'tool-output-available', toolCallId: 'tool-1', output } as const
+    const finish = { type: 'finish', finishReason: 'content-filter' } as const
+    mockStream([toolOutput, finish], {
+      finishReason: 'content-filter',
+      steps: [
+        { text: '', toolCalls: [], toolResults: [{ output }], files: [] },
+        { text: '', toolCalls: [], toolResults: [], files: [], rawFinishReason: 'content_filter' }
+      ]
+    })
+
+    const agent = await makeAgent()
+    const chunks = await Array.fromAsync(agent.stream([], new AbortController().signal))
+    expect(chunks).toEqual([toolOutput, finish])
+  })
 
   describe('generate', () => {
     it('routes a trusted terminal tool failure through onError without calling onFinish', async () => {
