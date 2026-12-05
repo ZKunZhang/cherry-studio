@@ -439,6 +439,7 @@ export const ComposerToolMenu = ({ unifiedPanelControl }: ComposerToolMenuProps)
       type="button"
       className="flex size-[30px] shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-accent hover:text-foreground dark:text-foreground"
       aria-label={t('settings.quickPanel.title')}
+      onFocus={(event) => event.currentTarget.scrollIntoView({ block: 'nearest', inline: 'nearest' })}
       onClick={() => unifiedPanelControl.open()}>
       <Plus size={18} className="dark:text-current!" />
     </button>
