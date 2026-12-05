@@ -10,7 +10,8 @@ const {
   windowManagerMock,
   preferenceServiceMock,
   openSettingsInMainWindowMock,
-  commandServiceMock
+  commandServiceMock,
+  webviewServiceMock
 } = vi.hoisted(() => {
   const preferenceServiceMock = {
     get: vi.fn(),
@@ -30,11 +31,13 @@ const {
     preferenceServiceMock,
     openSettingsInMainWindowMock,
     commandServiceMock,
+    webviewServiceMock: { getReloadTarget: vi.fn() },
     windowManagerMock,
     applicationMock: {
       get: vi.fn((name: string) => {
         if (name === 'PreferenceService') return preferenceServiceMock
         if (name === 'CommandService') return commandServiceMock
+        if (name === 'WebviewService') return webviewServiceMock
         if (name === 'WindowManager') {
           return windowManagerMock
         }
@@ -75,6 +78,7 @@ vi.mock('@main/core/lifecycle', () => {
   return {
     BaseService: MockBaseService,
     Conditional: () => (target: unknown) => target,
+    DependsOn: () => (target: unknown) => target,
     Injectable: () => (target: unknown) => target,
     onPlatform: () => () => true,
     ServicePhase: () => (target: unknown) => target,
@@ -175,6 +179,22 @@ describe('AppMenuService', () => {
       role: 'close',
       accelerator: 'CommandOrControl+Shift+W'
     })
+  })
+
+  it.each([
+    ['Reload', 'CommandOrControl+R', 'reload'],
+    ['Force Reload', 'CommandOrControl+Shift+R', 'reloadIgnoringCache']
+  ] as const)('runs %s on the resolved web contents', async (label, accelerator, method) => {
+    await (service as any).onInit()
+    const target = { reload: vi.fn(), reloadIgnoringCache: vi.fn() }
+    webviewServiceMock.getReloadTarget.mockReturnValueOnce(target)
+    const item = latestTemplate()
+      .flatMap((entry) => (entry.submenu as MenuItemConstructorOptions[] | undefined) ?? [])
+      .find((entry) => entry.label === label)
+
+    expect(item?.accelerator).toBe(accelerator)
+    item?.click?.(undefined as never, undefined, undefined as never)
+    expect(target[method]).toHaveBeenCalledOnce()
   })
 
   it('executes zoom commands for the clicked window', async () => {

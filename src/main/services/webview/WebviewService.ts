@@ -81,6 +81,7 @@ export class WebviewService extends BaseService {
   private debuggingMonitor?: RemoteDebuggingMonitor
   private debuggingRevision = 0
   private readonly debuggingTargets = new Map<string, number>()
+  private readonly hiddenReloadGuests = new WeakSet<Electron.WebContents>()
   private readonly hiddenGuests = new HiddenGuestFreezer((guest) => this.isGuestDebugging(guest.id))
 
   protected async onInit() {
@@ -325,6 +326,22 @@ export class WebviewService extends BaseService {
   setGuestVisible(webviewId: number, visible: boolean, senderId: WindowId | null): void {
     const guest = this.findOwnedGuest(webviewId, senderId)
     if (guest) this.hiddenGuests.setVisible(guest, visible)
+  }
+
+  setReloadVisibility(webviewId: number, visible: boolean, senderId: WindowId | null): void {
+    const guest = this.findOwnedGuest(webviewId, senderId)
+    if (!guest) return
+    if (visible) this.hiddenReloadGuests.delete(guest)
+    else this.hiddenReloadGuests.add(guest)
+  }
+
+  getReloadTarget(): Electron.WebContents | undefined {
+    const focused = webContents.getFocusedWebContents()
+    if (!focused || focused.isDestroyed()) return
+    // As with Electron's reload role, a focused inspector reloads its inspected page.
+    const inspected = webContents.getAllWebContents().find((contents) => contents.devToolsWebContents === focused)
+    if (inspected) return inspected
+    return this.hiddenReloadGuests.has(focused) ? (focused.hostWebContents ?? undefined) : focused
   }
 
   setOpenLinkExternal(webviewId: number, isExternal: boolean, senderId: WindowId | null): void {

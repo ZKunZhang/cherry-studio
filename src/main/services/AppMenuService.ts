@@ -2,7 +2,7 @@ import { app, BrowserWindow, Menu } from 'electron'
 
 import { application } from '@application'
 import { loggerService } from '@logger'
-import { BaseService, Conditional, Injectable, onPlatform, Phase, ServicePhase } from '@main/core/lifecycle'
+import { BaseService, Conditional, DependsOn, Injectable, onPlatform, Phase, ServicePhase } from '@main/core/lifecycle'
 import { WindowType } from '@main/core/window/types'
 import { getAppLanguage, t } from '@main/i18n'
 import { openSettingsInMainWindow } from '@main/services/mainWindowNavigation'
@@ -46,6 +46,7 @@ const getShortcutAccelerator = (command: CommandId): string | undefined => {
 }
 
 @Injectable('AppMenuService')
+@DependsOn(['WebviewService'])
 @ServicePhase(Phase.WhenReady)
 @Conditional(onPlatform('darwin'))
 export class AppMenuService extends BaseService {
@@ -155,8 +156,18 @@ export class AppMenuService extends BaseService {
         type: 'submenu',
         label: t('appMenu.view'),
         children: [
-          { type: 'role', role: 'reload', label: t('appMenu.reload') },
-          { type: 'role', role: 'forceReload', label: t('appMenu.forceReload') },
+          {
+            type: 'custom',
+            label: t('appMenu.reload'),
+            accelerator: 'CommandOrControl+R',
+            click: () => application.get('WebviewService').getReloadTarget()?.reload()
+          },
+          {
+            type: 'custom',
+            label: t('appMenu.forceReload'),
+            accelerator: 'CommandOrControl+Shift+R',
+            click: () => application.get('WebviewService').getReloadTarget()?.reloadIgnoringCache()
+          },
           { type: 'role', role: 'toggleDevTools', label: t('appMenu.toggleDevTools') },
           { type: 'separator' },
           getCommandItem('app.zoom.reset'),

@@ -21,7 +21,10 @@ import MiniAppTabsPool from '../MiniAppTabsPool'
 
 vi.unmock('@renderer/data/hooks/useCache')
 
-const ipc = vi.hoisted(() => ({ request: vi.fn(async () => true), events: new Map<string, (payload: any) => void>() }))
+const ipc = vi.hoisted(() => ({
+  request: vi.fn<(route: string, input: unknown) => Promise<boolean>>(async () => true),
+  events: new Map<string, (payload: any) => void>()
+}))
 vi.mock('@renderer/ipc', () => ({
   ipcApi: { request: ipc.request },
   useIpcOn: (name: string, fn: (payload: any) => void) => {
@@ -153,6 +156,40 @@ const mount = () =>
   )
 
 describe('MiniApp guest ownership', () => {
+  it('reports a retained guest as hidden when leaving its tab and visible when returning', async () => {
+    const user = userEvent.setup()
+    mount()
+    await user.click(screen.getByText('Open A'))
+    const guest = getGuest('a')
+    guest.getWebContentsId = () => 42
+    await act(() => guest.dispatchEvent(new Event('dom-ready')))
+
+    const lastVisibility = () =>
+      ipc.request.mock.calls.findLast(([route]) => route === 'webview.set_reload_visibility')?.[1]
+    expect(lastVisibility()).toEqual({ webviewId: 42, visible: true })
+
+    await user.click(screen.getByText('Show home'))
+    expect(lastVisibility()).toEqual({ webviewId: 42, visible: false })
+    expect(getGuest('a')).toBe(guest)
+
+    await user.click(screen.getByText('Show A'))
+    expect(lastVisibility()).toEqual({ webviewId: 42, visible: true })
+  })
+
+  it('reports hidden visibility if the guest attaches after leaving its tab', async () => {
+    const user = userEvent.setup()
+    mount()
+    await user.click(screen.getByText('Open A'))
+    const guest = getGuest('a')
+    await user.click(screen.getByText('Show home'))
+
+    guest.getWebContentsId = () => 42
+    await act(() => guest.dispatchEvent(new Event('dom-ready')))
+
+    const visibility = ipc.request.mock.calls.filter(([route]) => route === 'webview.set_reload_visibility')
+    expect(visibility.map(([, input]) => input)).toEqual([{ webviewId: 42, visible: false }])
+  })
+
   it.each([false, true])('restarts only the requested guest from its configured URL (ready: %s)', async (ready) => {
     const user = userEvent.setup()
     mount()

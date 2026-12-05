@@ -34,6 +34,10 @@ export const webviewRequestSchemas = {
     input: z.object({ webviewId: z.number(), visible: z.boolean() }),
     output: z.void()
   }),
+  'webview.set_reload_visibility': defineRoute({
+    input: z.strictObject({ webviewId: z.number().int().positive(), visible: z.boolean() }),
+    output: z.void()
+  }),
   'webview.export_annotations': defineRoute({
     input: z
       .object({

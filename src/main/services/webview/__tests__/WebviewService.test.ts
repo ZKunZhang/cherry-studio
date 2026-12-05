@@ -16,6 +16,7 @@ const {
   guestById,
   guestByTarget,
   getAllWebContents,
+  getFocusedWebContents,
   getWindow,
   getPath,
   siteSession,
@@ -27,6 +28,7 @@ const {
   guestById: new Map<number, unknown>(),
   guestByTarget: new Map<string, unknown>(),
   getAllWebContents: vi.fn(() => [] as unknown[]),
+  getFocusedWebContents: vi.fn<() => unknown>(),
   getWindow: vi.fn(),
   getPath: vi.fn(() => '/app/out/preload/webview.js'),
   siteSession: {
@@ -107,7 +109,8 @@ vi.mock('electron', () => ({
   webContents: {
     fromId: (id: number) => guestById.get(id),
     fromDevToolsTargetId: (id: string) => guestByTarget.get(id),
-    getAllWebContents
+    getAllWebContents,
+    getFocusedWebContents
   }
 }))
 
@@ -219,6 +222,41 @@ const input = (documentSessionId: string, annotations: WebviewAnnotation[] = [an
   documentSessionId,
   target: { id: 'mini-app:demo', label: 'Demo' },
   annotations
+})
+
+describe('WebviewService reload target', () => {
+  it('routes a hidden focused guest to its host and a visible guest to itself', () => {
+    const service = new WebviewService()
+    const host = createContents(410, null, { type: 'window' })
+    const guest = createContents(411, host)
+    guestById.set(guest.id, guest)
+    getWindow.mockReturnValueOnce({ webContents: host }).mockReturnValueOnce({ webContents: host })
+    getFocusedWebContents.mockReturnValueOnce(guest).mockReturnValueOnce(guest).mockReturnValueOnce(guest)
+
+    service.setReloadVisibility(guest.id, false, 'owner')
+    expect(service.getReloadTarget()).toBe(host)
+
+    service.setReloadVisibility(guest.id, true, 'owner')
+    expect(service.getReloadTarget()).toBe(guest)
+
+    getWindow.mockReturnValueOnce({ webContents: {} })
+    expect(() => service.setReloadVisibility(guest.id, false, 'other')).toThrow('The caller does not own this webview')
+    expect(service.getReloadTarget()).toBe(guest)
+  })
+
+  it('reloads the inspected guest when its detached DevTools is focused', () => {
+    const service = new WebviewService()
+    const host = createContents(412, null, { type: 'window' })
+    const inspector = createContents(413, null, { type: 'remote' })
+    const guest = Object.assign(createContents(414, host), { devToolsWebContents: inspector })
+    guestById.set(guest.id, guest)
+    getWindow.mockReturnValueOnce({ webContents: host })
+    getFocusedWebContents.mockReturnValueOnce(inspector)
+    getAllWebContents.mockReturnValueOnce([host, guest, inspector])
+
+    service.setReloadVisibility(guest.id, false, 'owner')
+    expect(service.getReloadTarget()).toBe(guest)
+  })
 })
 
 describe('WebviewService request identity', () => {

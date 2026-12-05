@@ -13,12 +13,14 @@ import WebviewContainer from './WebviewContainer'
 function MiniAppGuest({
   resource,
   app,
+  poolVisible,
   secondary,
   split,
   onFocusChange
 }: {
   resource: WebviewResource
   app: MiniApp
+  poolVisible: boolean
   secondary: boolean
   split: boolean
   onFocusChange: (appId: string, focused: boolean) => void
@@ -34,6 +36,24 @@ function MiniAppGuest({
     if (!element || kind !== 'app') return
     void ipcApi.request('mini_app.runtime.set_visible', { appId: appId, visible }).catch(() => {})
   }, [appId, kind, element, visible])
+  const reloadVisible = visible && poolVisible
+  useEffect(() => {
+    if (!element) return
+    const report = () => {
+      let webviewId: number
+      try {
+        webviewId = element.getWebContentsId()
+      } catch {
+        return
+      }
+      void ipcApi.request('webview.set_reload_visibility', { webviewId, visible: reloadVisible }).catch(() => {})
+    }
+    element.addEventListener('dom-ready', report)
+    report()
+    return () => {
+      element.removeEventListener('dom-ready', report)
+    }
+  }, [element, reloadVisible])
   return (
     <div
       className={cn('absolute top-0 bottom-0 h-full', split ? 'w-1/2' : 'w-full', secondary ? 'left-1/2' : 'left-0')}
@@ -72,6 +92,7 @@ export default function MiniAppTabsPool() {
           key={resource.instance}
           resource={resource}
           app={app}
+          poolVisible={miniAppShow}
           secondary={app.appId === splitMiniAppId}
           split={splitOpen}
           onFocusChange={handleFocus}

@@ -13,7 +13,8 @@ const webviewService = {
   printWebviewToPDF: vi.fn(),
   saveWebviewAsHTML: vi.fn(),
   setOpenLinkExternal: vi.fn(),
-  setSpellCheckerEnabled: vi.fn()
+  setSpellCheckerEnabled: vi.fn(),
+  setReloadVisibility: vi.fn()
 }
 const ctx = { senderId: 'w1' }
 
@@ -34,6 +35,16 @@ describe('webviewHandlers', () => {
   it('set_spell_check_enabled forwards the caller identity for ownership validation', async () => {
     await webviewHandlers['webview.set_spell_check_enabled']({ webviewId: 7, isEnable: false }, ctx)
     expect(webviewService.setSpellCheckerEnabled).toHaveBeenCalledWith(7, false, 'w1')
+  })
+
+  it('accepts visibility for a valid guest id and preserves sender ownership', async () => {
+    const schema = webviewRequestSchemas['webview.set_reload_visibility'].input
+    expect(schema.safeParse({ webviewId: 0, visible: false }).success).toBe(false)
+    expect(schema.safeParse({ webviewId: 7, visible: 'false' }).success).toBe(false)
+
+    const input = schema.parse({ webviewId: 7, visible: false })
+    await webviewHandlers['webview.set_reload_visibility'](input, ctx)
+    expect(webviewService.setReloadVisibility).toHaveBeenCalledWith(7, false, 'w1')
   })
 
   it('print_to_pdf delegates and returns the written path (or null)', async () => {
