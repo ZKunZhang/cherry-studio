@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type * as CherryStudioUi from '@cherrystudio/ui'
 import { MIN_COMPRESS_THRESHOLD_PERCENT, MIN_TRUNCATE_THRESHOLD } from '@shared/data/types/contextSettings'
+import { MODEL_CAPABILITY, type Model } from '@shared/data/types/model'
 
 const prefs = vi.hoisted(() => ({
   state: {} as Record<string, unknown>,
@@ -33,7 +34,8 @@ vi.mock('@cherrystudio/ui', async (importOriginal) => ({
   )
 }))
 
-vi.mock('@renderer/hooks/useModel', () => ({ useModelById: () => ({ model: undefined }) }))
+const modelSelection = vi.hoisted(() => ({ model: undefined as Model | undefined }))
+vi.mock('@renderer/hooks/useModel', () => ({ useModelById: () => ({ model: modelSelection.model }) }))
 vi.mock('@renderer/hooks/useProvider', () => ({ useProviders: () => ({ providers: [] }) }))
 vi.mock('@renderer/hooks/useTheme', () => ({ useTheme: () => ({ theme: 'light' }) }))
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }))
@@ -46,6 +48,7 @@ import { ContextManagementSettings } from '../ContextManagementSettings'
 describe('ContextManagementSettings', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    modelSelection.model = undefined
     prefs.state = {
       'chat.context_settings.enabled': true,
       'chat.context_settings.max_messages': null,
@@ -117,6 +120,33 @@ describe('ContextManagementSettings', () => {
     fireEvent.change(input, { target: { value: '250' } })
     fireEvent.blur(input)
     expect(setter).toHaveBeenLastCalledWith(100)
+  })
+
+  it('explains how to recover from a saved embedding-only compression model', () => {
+    const preference = 'chat.context_settings.compress.model_id'
+    const savedModel: Model = {
+      id: 'ollama::qwen3-embedding-0.6b',
+      name: 'Qwen3 Embedding',
+      providerId: 'ollama',
+      capabilities: [MODEL_CAPABILITY.EMBEDDING],
+      supportsStreaming: false,
+      isEnabled: true,
+      isHidden: false
+    }
+    modelSelection.model = savedModel
+    prefs.state[preference] = savedModel.id
+
+    const { rerender } = render(<ContextManagementSettings />)
+
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'settings.models.context_management.compress_model_requires_chat'
+    )
+    expect(prefs.setters[preference]).not.toHaveBeenCalled()
+
+    modelSelection.model = undefined
+    prefs.state[preference] = null
+    rerender(<ContextManagementSettings />)
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
   })
 
   it('hides the compaction trigger while compression is off', () => {

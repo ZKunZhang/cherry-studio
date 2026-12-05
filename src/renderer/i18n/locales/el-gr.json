@@ -5943,6 +5943,7 @@
   "settings.models.context_management.compress_enabled_description": "Αυτόματη σύνοψη παλαιότερων γύρων όταν πλησιάζει το όριο του παραθύρου περιβάλλοντος. Οι βοηθοί μπορούν να το παρακάμψουν",
   "settings.models.context_management.compress_model": "Μοντέλο συμπίεσης",
   "settings.models.context_management.compress_model_follow": "Χρήση τρέχοντος μοντέλου",
+  "settings.models.context_management.compress_model_requires_chat": "Η συμπίεση περιβάλλοντος απαιτεί μοντέλο συνομιλίας. Επιλέξτε ένα ή χρησιμοποιήστε το τρέχον μοντέλο.",
   "settings.models.context_management.compress_threshold": "Όριο ενεργοποίησης συμπίεσης",
   "settings.models.context_management.compress_threshold_description": "Συμπιέζει μόλις η συνομιλία ξεπεράσει αυτό το ποσοστό των διαθέσιμων συμφραζομένων εισόδου (παράθυρο συμφραζομένων του μοντέλου μείον τη δεσμευμένη έξοδο). Οι βοηθοί μπορούν να το παρακάμψουν",
   "settings.models.context_management.enabled": "Ενεργοποίηση διαχείρισης περιβάλλοντος",

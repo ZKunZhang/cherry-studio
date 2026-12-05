@@ -16,6 +16,7 @@ import type { ModelSelectorFilter } from '@renderer/components/ModelSelector'
 import {
   SettingDivider,
   SettingGroup,
+  SettingHelpText,
   SettingRow,
   SettingRowTitle,
   SettingTitle
@@ -193,6 +194,11 @@ export const ContextManagementSettings = () => {
                   />
                 </div>
               </SettingRow>
+              {compressModel && isNonChatModel(compressModel) && (
+                <SettingHelpText role="status" className="text-warning">
+                  {t('settings.models.context_management.compress_model_requires_chat')}
+                </SettingHelpText>
+              )}
             </>
           )}
         </>

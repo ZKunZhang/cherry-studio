@@ -5943,6 +5943,7 @@
   "settings.models.context_management.compress_enabled_description": "Résume automatiquement les tours plus anciens à l’approche de la limite de la fenêtre de contexte. Les assistants peuvent le remplacer",
   "settings.models.context_management.compress_model": "Modèle de compression",
   "settings.models.context_management.compress_model_follow": "Suivre le modèle actuel",
+  "settings.models.context_management.compress_model_requires_chat": "La compression du contexte nécessite un modèle de chat. Sélectionnez-en un ou utilisez le modèle actuel.",
   "settings.models.context_management.compress_threshold": "Seuil de déclenchement de la compression",
   "settings.models.context_management.compress_threshold_description": "Compresse dès que la conversation dépasse ce pourcentage du contexte d'entrée disponible (la fenêtre de contexte du modèle moins la sortie réservée). Les assistants peuvent le remplacer",
   "settings.models.context_management.enabled": "Activer la gestion du contexte",
