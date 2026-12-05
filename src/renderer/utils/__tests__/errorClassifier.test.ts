@@ -538,10 +538,13 @@ required service tier.`
     expect(result.category).toBe('permission')
   })
 
-  it('classifies a 403 with billing signals as quota, not permission', () => {
-    const result = classifyError(makeError({ statusCode: 403, responseBody: '{"detail":"insufficient balance"}' }))
-    expect(result.category).toBe('quota')
-  })
+  it.each(['{"detail":"insufficient balance"}', '{"error":{"message":"用户额度不足, 剩余额度: ＄0.000000"}}'])(
+    'shows localized quota guidance for a 403 response with %s',
+    (responseBody) => {
+      const result = classifyError(makeError({ statusCode: 403, message: 'Failed to authenticate', responseBody }))
+      expect(result).toMatchObject({ category: 'quota', i18nKey: 'error.diagnosis.quota' })
+    }
+  )
 
   it('classifies a 403 unsupported-country response as region', () => {
     const result = classifyError(

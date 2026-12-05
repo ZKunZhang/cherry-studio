@@ -576,6 +576,18 @@ describe('credit-balance rejection classification', () => {
     expect(isQuotaErrorMessage(text)).toBe(true)
   })
 
+  it.each([
+    'Failed to authenticate. API Error: 403 用户额度不足, 剩余额度: ＄0.000000',
+    '403 {"error":{"type":"new_api_error","message":"用户额度不足, 剩余额度: ＄0.000000"}}',
+    'API Error: 403 预扣费额度失败'
+  ])('prioritizes Chinese balance failures over HTTP 403: %s', (text) => {
+    expect(classifyErrorCategory({ text, status: 403 })).toBe('quota')
+  })
+
+  it('keeps a 403 about permission to view a balance classified as permission', () => {
+    expect(classifyErrorCategory({ text: '没有权限查看剩余额度', status: 403 })).toBe('permission')
+  })
+
   it('keeps an ordinary rate limit mentioning an account balance as rate limiting', () => {
     const text = 'Too many requests to the credit balance endpoint; retry later'
     expect(classifyErrorCategory({ text, status: 429 })).toBe('rate_limit')
