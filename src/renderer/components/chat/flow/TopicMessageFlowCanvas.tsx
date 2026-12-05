@@ -29,6 +29,7 @@ interface TopicMessageFlowCanvasProps {
   focusKey?: string | number
   focusReady?: boolean
   layoutReady?: boolean
+  previewSuppressed?: boolean
 }
 
 const nodeTypes = {
@@ -105,7 +106,8 @@ const TopicMessageFlowCanvas = ({
   onNodeSelect,
   focusKey,
   focusReady = true,
-  layoutReady = true
+  layoutReady = true,
+  previewSuppressed = false
 }: TopicMessageFlowCanvasProps) => {
   const { t } = useTranslation()
   const containerRef = useRef<HTMLDivElement>(null)
@@ -122,10 +124,11 @@ const TopicMessageFlowCanvas = ({
         type: TOPIC_MESSAGE_FLOW_NODE_TYPE,
         data: {
           ...node.data,
+          previewSuppressed,
           isActive: node.data.isActive || node.data.messageId === graph.activeNodeId
         }
       })),
-    [graph.activeNodeId, graph.nodes]
+    [graph.activeNodeId, graph.nodes, previewSuppressed]
   )
 
   const edges = useMemo(

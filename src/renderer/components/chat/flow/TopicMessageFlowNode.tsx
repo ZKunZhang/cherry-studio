@@ -1,6 +1,6 @@
 import { Handle, type NodeProps, Position } from '@xyflow/react'
 import dayjs from 'dayjs'
-import { memo, useCallback, useMemo, useRef, useState } from 'react'
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Popover, PopoverAnchor, PopoverContent } from '@cherrystudio/ui'
@@ -190,6 +190,16 @@ const TopicMessageFlowNode = ({ data, selected }: NodeProps<TopicMessageFlowNode
     clearTimeoutTimer(PREVIEW_CLOSE_TIMER_KEY)
   }, [clearTimeoutTimer])
 
+  useEffect(() => {
+    if (!data.previewSuppressed) return
+    clearOpenTimer()
+    clearCloseTimer()
+    hasOpenedDuringHoverRef.current = false
+    setOpen(false)
+  }, [clearCloseTimer, clearOpenTimer, data.previewSuppressed])
+
+  const canPreview = !data.previewSuppressed && !data.isAwaitingInput && !data.isContextBoundary
+
   const scheduleOpen = useCallback(() => {
     clearCloseTimer()
     if (open || hasOpenedDuringHoverRef.current || openTimerPendingRef.current) return
@@ -224,7 +234,7 @@ const TopicMessageFlowNode = ({ data, selected }: NodeProps<TopicMessageFlowNode
   }, [clearCloseTimer, clearOpenTimer, setTimeoutTimer])
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
+    <Popover open={open && canPreview} onOpenChange={setOpen}>
       <PopoverAnchor asChild>
         <div
           className={cn(
@@ -242,9 +252,9 @@ const TopicMessageFlowNode = ({ data, selected }: NodeProps<TopicMessageFlowNode
           data-active={data.isActive ? 'true' : 'false'}
           data-message-id={data.messageId}
           data-on-active-path={data.isOnActivePath ? 'true' : 'false'}
-          onMouseEnter={data.isAwaitingInput || data.isContextBoundary ? undefined : scheduleOpen}
-          onMouseLeave={data.isAwaitingInput || data.isContextBoundary ? undefined : scheduleClose}
-          onMouseMove={data.isAwaitingInput || data.isContextBoundary ? undefined : scheduleOpen}>
+          onMouseEnter={canPreview ? scheduleOpen : undefined}
+          onMouseLeave={canPreview ? scheduleClose : undefined}
+          onMouseMove={canPreview ? scheduleOpen : undefined}>
           <Handle className="opacity-0" isConnectable={false} position={Position.Top} type="target" />
 
           <div className="flex min-w-0 items-center gap-2">
@@ -290,25 +300,27 @@ const TopicMessageFlowNode = ({ data, selected }: NodeProps<TopicMessageFlowNode
           <Handle className="opacity-0" isConnectable={false} position={Position.Bottom} type="source" />
         </div>
       </PopoverAnchor>
-      <PopoverContent
-        align="center"
-        className="z-80 max-h-[60vh] w-96 overflow-y-auto p-4"
-        onMouseEnter={keepOpen}
-        onMouseLeave={scheduleClose}
-        onOpenAutoFocus={(event) => event.preventDefault()}
-        side="right"
-        sideOffset={10}>
-        {open && !data.isAwaitingInput && !data.isContextBoundary ? (
-          <TopicMessageFlowNodePreviewCard
-            messageId={data.messageId}
-            modelLabel={modelLabel}
-            open={open}
-            roleLabel={roleLabel}
-            statusLabel={statusLabel}
-            timeLabel={timeLabel}
-          />
-        ) : null}
-      </PopoverContent>
+      {canPreview && (
+        <PopoverContent
+          align="center"
+          className="z-80 max-h-[60vh] w-96 overflow-y-auto p-4"
+          onMouseEnter={keepOpen}
+          onMouseLeave={scheduleClose}
+          onOpenAutoFocus={(event) => event.preventDefault()}
+          side="right"
+          sideOffset={10}>
+          {open ? (
+            <TopicMessageFlowNodePreviewCard
+              messageId={data.messageId}
+              modelLabel={modelLabel}
+              open={open}
+              roleLabel={roleLabel}
+              statusLabel={statusLabel}
+              timeLabel={timeLabel}
+            />
+          ) : null}
+        </PopoverContent>
+      )}
     </Popover>
   )
 }

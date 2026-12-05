@@ -12,6 +12,7 @@ export interface TopicMessageFlowNodeData extends Record<string, unknown> {
   isContextBoundary?: boolean
   status: MessageStatus
   preview: string
+  previewSuppressed?: boolean
   modelId?: string | null
   createdAt: string
   isActive: boolean

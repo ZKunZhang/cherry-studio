@@ -61,6 +61,7 @@ const TopicBranchPanel: FC<Props> = ({
 }) => {
   const { t } = useTranslation()
   const contextMenuMessageIdRef = useRef<string | null>(null)
+  const [contextMenuOpen, setContextMenuOpen] = useState(false)
   const [deletionTarget, setDeletionTarget] = useState<{
     topicId: string
     messageId: string
@@ -69,6 +70,7 @@ const TopicBranchPanel: FC<Props> = ({
   const deletingRef = useRef(false)
   const [isDeleting, setIsDeleting] = useState(false)
   useEffect(() => {
+    setContextMenuOpen(false)
     setDeletionTarget(null)
   }, [open, topicId])
   const messagesCachePath = `/topics/${topicId}/messages` as const
@@ -336,6 +338,7 @@ const TopicBranchPanel: FC<Props> = ({
   )
 
   const handleContextMenuOpenChange = useCallback((open: boolean) => {
+    setContextMenuOpen(open)
     if (!open) contextMenuMessageIdRef.current = null
   }, [])
 
@@ -379,6 +382,7 @@ const TopicBranchPanel: FC<Props> = ({
                 layoutReady={layoutReady}
                 onNodeContextMenu={handleNodeContextMenu}
                 onNodeSelect={handleNodeSelect}
+                previewSuppressed={contextMenuOpen}
               />
             </div>
           </CommandContextMenu>

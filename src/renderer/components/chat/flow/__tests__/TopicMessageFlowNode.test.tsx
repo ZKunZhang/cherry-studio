@@ -155,6 +155,32 @@ describe('TopicMessageFlowNode', () => {
     })
   })
 
+  it.each([0, 300])(
+    'suppresses the hover preview while the branch menu is open after %i ms of hover',
+    async (delay) => {
+      const props = { data: nodeData, id: nodeData.messageId, selected: false } as ComponentProps<
+        typeof TopicMessageFlowNode
+      >
+      const { rerender } = render(<TopicMessageFlowNode {...props} />)
+
+      fireEvent.mouseEnter(getNodeElement())
+      await advancePreviewDelay(delay)
+      if (delay === 300) expect(screen.getByTestId('message-preview-popover')).toBeInTheDocument()
+
+      rerender(<TopicMessageFlowNode {...props} data={{ ...nodeData, previewSuppressed: true }} />)
+      expect(screen.queryByTestId('message-preview-popover')).not.toBeInTheDocument()
+      fireEvent.mouseMove(getNodeElement())
+      await advancePreviewDelay()
+      expect(screen.queryByTestId('message-preview-popover')).not.toBeInTheDocument()
+
+      rerender(<TopicMessageFlowNode {...props} />)
+      expect(screen.queryByTestId('message-preview-popover')).not.toBeInTheDocument()
+      fireEvent.mouseMove(getNodeElement())
+      await advancePreviewDelay()
+      expect(screen.getByTestId('message-preview-popover')).toBeInTheDocument()
+    }
+  )
+
   it('shows awaiting-input status without fetching an empty message preview', async () => {
     renderNode({
       isActive: true,
