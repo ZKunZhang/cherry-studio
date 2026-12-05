@@ -1,6 +1,5 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import type { ComponentProps } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { useInvalidateCache } from '@data/hooks/useDataApi'
@@ -25,12 +24,6 @@ vi.mock('@cherrystudio/ui', async (importOriginal) => {
     ...actual
   }
 })
-
-vi.mock('@renderer/components/LazyCodeEditor', () => ({
-  LazyCodeEditor: ({ value, onChange }: ComponentProps<'textarea'> & { onChange: (value: string) => void }) => (
-    <textarea aria-label="server config" value={value} onChange={(event) => onChange(event.target.value)} />
-  )
-}))
 
 vi.mock('@data/DataApiService', () => ({
   dataApiService: {
@@ -69,6 +62,9 @@ vi.mock('react-i18next', () => ({
   })
 }))
 
+Range.prototype.getClientRects = () => [] as unknown as DOMRectList
+Range.prototype.getBoundingClientRect = () => new DOMRect()
+
 const toCreatedServers = (dtos: CreateMcpServerDto[]): McpServer[] =>
   dtos.map((dto, index) => ({
     ...dto,
@@ -87,9 +83,9 @@ const importJson = async (config: unknown) => {
 
   render(<AddMcpServerModal visible onClose={onClose} onSuccess={onSuccess} initialImportMethod="json" />)
 
-  fireEvent.change(screen.getByRole('textbox', { name: 'server config' }), {
-    target: { value: JSON.stringify(config) }
-  })
+  const editor = await screen.findByRole('textbox')
+  editor.focus()
+  await user.paste(JSON.stringify(config))
   await user.click(screen.getByRole('button', { name: 'common.confirm' }))
 
   return { onSuccess, onClose }
@@ -127,6 +123,22 @@ describe('AddMcpServerModal', () => {
       const id = path.replace('/mcp-servers/', '')
       if (body.isActive !== undefined) mocks.persistedIsActive.set(id, body.isActive)
     })
+  })
+
+  it('wraps Tab from the dialog close button back to the JSON editor', async () => {
+    const user = userEvent.setup()
+    render(<AddMcpServerModal visible onClose={vi.fn()} onSuccess={vi.fn()} initialImportMethod="json" />)
+    const dialog = screen.getByRole('dialog')
+    const editor = await within(dialog).findByRole('textbox')
+    const closeButton = within(dialog).getByRole('button', { name: 'Close' })
+    closeButton.focus()
+
+    await user.tab()
+    expect(editor).toHaveFocus()
+    expect(editor).toHaveAccessibleName('settings.mcp.addServer.importFrom.placeholder')
+
+    await user.tab({ shift: true })
+    expect(closeButton).toHaveFocus()
   })
 
   it('imports every server from a multi-server JSON config', async () => {

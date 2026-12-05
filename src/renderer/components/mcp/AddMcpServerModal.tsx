@@ -1,7 +1,8 @@
+import { EditorView } from '@codemirror/view'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { ImportIcon } from 'lucide-react'
 import type { FC } from 'react'
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import * as z from 'zod'
@@ -101,6 +102,15 @@ const AddMcpServerModal: FC<AddMcpServerModalProps> = ({
   initialImportMethod = 'json'
 }) => {
   const { t } = useTranslation()
+  const jsonEditorExtensions = useMemo(
+    () => [
+      EditorView.contentAttributes.of({
+        tabindex: '0',
+        'aria-label': t('settings.mcp.addServer.importFrom.placeholder')
+      })
+    ],
+    [t]
+  )
   const [fontSize] = usePreference('chat.message.font_size')
   const [loading, setLoading] = useState(false)
   const [importMethod, setImportMethod] = useState<'json' | 'dxt' | 'mcpb'>(initialImportMethod)
@@ -360,6 +370,7 @@ const AddMcpServerModal: FC<AddMcpServerModalProps> = ({
                         value={field.value}
                         placeholder={initialJsonExample}
                         language="json"
+                        extensions={jsonEditorExtensions}
                         onChange={(newContent) => field.onChange(newContent)}
                         height="60vh"
                         expanded={false}
