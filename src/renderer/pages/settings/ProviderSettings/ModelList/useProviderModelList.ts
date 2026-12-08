@@ -35,6 +35,7 @@ export interface ProviderModelListHeaderSurface {
   setSelectedFilter: (filter: ModelListFilter) => void
   typeCounts: ModelListCapabilityCounts
   failedModelCount: number
+  passedModelCount: number
 }
 
 export interface ProviderModelListSectionsSurface {
@@ -123,22 +124,31 @@ export function useProviderModelList({ providerId, disabled = false }: UseProvid
     [modelStatuses]
   )
 
+  const passedModelIds = useMemo(
+    () => new Set(modelStatuses.filter((status) => status.kind === 'ok').map((status) => status.model.id)),
+    [modelStatuses]
+  )
+
   const derivedState = useMemo(
     () =>
       calculateModelListDerivedState({
         models: optimisticModels,
         searchText,
         selectedFilter,
-        failedModelIds: fullyFailedModelIds
+        failedModelIds: fullyFailedModelIds,
+        passedModelIds
       }),
-    [fullyFailedModelIds, optimisticModels, searchText, selectedFilter]
+    [fullyFailedModelIds, optimisticModels, passedModelIds, searchText, selectedFilter]
   )
 
   useEffect(() => {
-    if (selectedFilter === 'failed' && derivedState.failedModelCount === 0) {
+    if (
+      (selectedFilter === 'failed' && derivedState.failedModelCount === 0) ||
+      (selectedFilter === 'passed' && derivedState.passedModelCount === 0)
+    ) {
       setSelectedFilter('all')
     }
-  }, [derivedState.failedModelCount, selectedFilter])
+  }, [derivedState.failedModelCount, derivedState.passedModelCount, selectedFilter])
 
   useEffect(() => {
     const validModelIds = new Set(models.map((model) => model.id))
@@ -294,7 +304,8 @@ export function useProviderModelList({ providerId, disabled = false }: UseProvid
     selectedFilter,
     setSelectedFilter,
     typeCounts: derivedState.capabilityModelCounts,
-    failedModelCount: derivedState.failedModelCount
+    failedModelCount: derivedState.failedModelCount,
+    passedModelCount: derivedState.passedModelCount
   }
 
   const sections: ProviderModelListSectionsSurface = {

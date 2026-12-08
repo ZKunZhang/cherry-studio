@@ -38,6 +38,7 @@ const baseProps = {
   setSelectedFilter: vi.fn(),
   typeCounts: emptyTypeCounts,
   failedModelCount: 0,
+  passedModelCount: 0,
   groupsExpanded: true,
   onToggleGroupsExpanded: vi.fn()
 }
@@ -128,6 +129,14 @@ describe('ModelListHeader', () => {
     expect(screen.queryByRole('tab', { name: 'settings.models.check.filter_failed' })).not.toBeInTheDocument()
 
     rerender(<ModelListHeader {...baseProps} failedModelCount={2} />)
+    expect(screen.getByRole('tab', { name: 'settings.models.check.filter_failed' })).toBeInTheDocument()
+  })
+  it('offers Passed alongside Failed when the check produced both results', () => {
+    render(<ModelListHeader {...baseProps} passedModelCount={1} failedModelCount={2} />)
+
+    fireEvent.click(screen.getByRole('button', { name: 'settings.models.filter.label' }))
+
+    expect(screen.getByRole('tab', { name: 'settings.models.check.passed' })).toBeInTheDocument()
     expect(screen.getByRole('tab', { name: 'settings.models.check.filter_failed' })).toBeInTheDocument()
   })
 })

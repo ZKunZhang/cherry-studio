@@ -231,7 +231,8 @@ describe('modelListDerivedState', () => {
       models: models as any,
       searchText: '',
       selectedFilter: 'all',
-      failedModelIds: new Set()
+      failedModelIds: new Set(),
+      passedModelIds: new Set()
     })
 
     expect(derivedState.modelCount).toBe(5)
@@ -258,7 +259,8 @@ describe('modelListDerivedState', () => {
       models: models as any,
       searchText: '',
       selectedFilter: 'failed',
-      failedModelIds: new Set([fullyFailedModel.id])
+      failedModelIds: new Set([fullyFailedModel.id]),
+      passedModelIds: new Set()
     })
 
     expect(derivedState.failedModelCount).toBe(1)
@@ -270,7 +272,8 @@ describe('modelListDerivedState', () => {
       models: models as any,
       searchText: 'alpha',
       selectedFilter: 'embedding',
-      failedModelIds: new Set()
+      failedModelIds: new Set(),
+      passedModelIds: new Set()
     })
 
     expect(derivedState.filteredModels.map((model) => model.id)).toEqual(['openai::embedding-alpha'])
@@ -292,7 +295,8 @@ describe('modelListDerivedState', () => {
       models: [],
       searchText: 'missing',
       selectedFilter: 'all',
-      failedModelIds: new Set()
+      failedModelIds: new Set(),
+      passedModelIds: new Set()
     })
 
     expect(derivedState.hasNoModels).toBe(true)

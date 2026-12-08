@@ -105,6 +105,41 @@ describe('useProviderModelList', () => {
     expect(result.current.sections.enabledSections.flatMap((section) => section.items)).toEqual([{ model: models[0] }])
   })
 
+  it('shows only passed models and clears the filter when a rerun discards the results', async () => {
+    const [passed, partial, unchecked] = [...models, { ...models[0], id: 'openai::unchecked', name: 'Unchecked' }]
+    useModelsMock.mockReturnValue({
+      models: [passed, partial, unchecked],
+      isLoading: false,
+      refetch: refetchModelsMock
+    })
+    const passedKey = {
+      kind: 'ok',
+      credential: { kind: 'provider-auth', id: 'provider-auth', key: '' },
+      status: 'success',
+      checking: false,
+      latency: 10
+    }
+    completedModelStatusesMock.mockReturnValue([
+      { kind: 'ok', model: passed, status: 'success', checking: false, keyResults: [passedKey] },
+      {
+        kind: 'failed',
+        model: partial,
+        status: 'failed',
+        checking: false,
+        keyResults: [passedKey, { ...passedKey, kind: 'failed', status: 'failed' }]
+      }
+    ])
+    const { result, rerender } = renderHook(() => useProviderModelList({ providerId: 'openai' }))
+
+    act(() => result.current.header.setSelectedFilter('passed'))
+    expect(result.current.sections.enabledSections.flatMap((section) => section.items)).toEqual([{ model: passed }])
+
+    completedModelStatusesMock.mockReturnValue([])
+    rerender()
+
+    await waitFor(() => expect(result.current.header.selectedFilter).toBe('all'))
+  })
+
   it('returns to all models when a rerun invalidates the failed filter', async () => {
     const failedStatus = {
       kind: 'failed',
