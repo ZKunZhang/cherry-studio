@@ -1385,6 +1385,29 @@ required service tier.`
     expect(screen.queryByRole('button', { name: GO_TO_SETTINGS_LABEL })).not.toBeInTheDocument()
   })
 
+  it('keeps a streaming provider 400 and its image-fetch failure in the error card', async () => {
+    const user = userEvent.setup()
+    const navigateErrorTarget = vi.fn()
+    const detail = 'Could not fetch the supplied image: connection reset by the image server.'
+    mocks.actions = { navigateErrorTarget }
+    mocks.translations = new Map(Object.entries(enUS))
+    mocks.translations.set('HTTP 400', enUS['error.http.400'])
+
+    render(
+      <ErrorBlock
+        partId="message-1-part-0"
+        error={{ name: 'StreamError', message: `400: ${detail}`, stack: null, streamStage: 'response-stream' }}
+        message={message}
+      />
+    )
+
+    expect(screen.getByText('Provider request failed (HTTP 400)')).toBeInTheDocument()
+    expect(screen.getByText(detail, { exact: false })).toBeVisible()
+    expect(screen.queryByText(enUS['error.diagnosis.stream'])).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: GO_TO_SETTINGS_LABEL }))
+    expect(navigateErrorTarget).toHaveBeenCalledWith('/settings/provider?id=openai')
+  })
+
   it('shows a Claude SDK request failure with its original error and provider settings', async () => {
     const user = userEvent.setup()
     const navigateErrorTarget = vi.fn()

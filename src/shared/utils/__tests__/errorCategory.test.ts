@@ -100,6 +100,16 @@ describe('classifyErrorCategory HTTP 400', () => {
     expect(classifyErrorCategory({ text: 'HTTP 400 invalid image count' })).toBe('bad_request')
   })
 
+  it.each([
+    [400, 'bad_request'],
+    [401, 'auth'],
+    [429, 'rate_limit'],
+    [undefined, 'stream']
+  ] as const)('classifies an image server reset with request status %s as %s', (status, category) => {
+    const text = 'Could not fetch the supplied image: connection reset by the image server.'
+    expect(classifyErrorCategory({ text, status })).toBe(category)
+  })
+
   it('prefers a structured status over a text marker', () => {
     expect(classifyErrorCategory({ text: '400: rejected', status: 429 })).toBe('rate_limit')
   })

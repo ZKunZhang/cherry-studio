@@ -381,7 +381,7 @@ export function classifyErrorCategory({ text, status, finishReason }: ErrorCateg
     msg.includes('stream ended unexpectedly') ||
     msg.includes('premature close')
   ) {
-    return 'stream'
+    return (status ?? extractProviderRequestStatus(msg)) === 400 ? 'bad_request' : 'stream'
   }
 
   // TLS certificate failures. Both vocabularies land here — Chromium's `net::ERR_CERT_*`
