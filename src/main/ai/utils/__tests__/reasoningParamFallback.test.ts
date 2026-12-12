@@ -101,6 +101,38 @@ describe('withReasoningParamFallback', () => {
     expect(retryBody).toEqual({ model: 'gpt-6-luna', input: [] })
   })
 
+  it.each([{ otherIncludes: [] }, { otherIncludes: ['file_search_call.results', 'message.output_text.logprobs'] }])(
+    'does not ask for encrypted reasoning on a Responses retry with other includes $otherIncludes',
+    async ({ otherIncludes }) => {
+      const request = { model: 'gpt-6-luna', input: [], store: false }
+      const baseFetch = vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
+        const body = JSON.parse(init?.body as string)
+        if (body.reasoning) return jsonResponse(400, { error: { param: 'reasoning.effort' } })
+        if (body.include?.includes('reasoning.encrypted_content')) {
+          return jsonResponse(400, { error: { message: 'Encrypted reasoning is not supported' } })
+        }
+        return jsonResponse(200, { output: ['fixture reply'] })
+      })
+
+      const result = await withReasoningParamFallback(baseFetch)('https://api.example.com/v1/responses', {
+        method: 'POST',
+        body: JSON.stringify({
+          ...request,
+          reasoning: { effort: 'medium' },
+          include: ['reasoning.encrypted_content', ...otherIncludes]
+        })
+      })
+
+      expect(result.status).toBe(200)
+      expect(await result.json()).toEqual({ output: ['fixture reply'] })
+      expect(baseFetch).toHaveBeenCalledTimes(2)
+      expect(JSON.parse(baseFetch.mock.calls[1][1]?.body as string)).toEqual({
+        ...request,
+        ...(otherIncludes.length > 0 ? { include: otherIncludes } : {})
+      })
+    }
+  )
+
   it('retries at most once when the stripped request is also rejected', async () => {
     const baseFetch = vi.fn(async () => badReasoning())
     const wrapped = withReasoningParamFallback(baseFetch)

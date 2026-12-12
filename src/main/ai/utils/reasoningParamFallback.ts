@@ -126,6 +126,15 @@ function stripReasoningFields(body: BodyInit | null | undefined): { body: string
   if (present.length === 0) return null
 
   for (const key of present) delete record[key]
+  if (
+    present.includes('reasoning') &&
+    Array.isArray(record.include) &&
+    record.include.includes('reasoning.encrypted_content')
+  ) {
+    const remainingIncludes = record.include.filter((item) => item !== 'reasoning.encrypted_content')
+    if (remainingIncludes.length > 0) record.include = remainingIncludes
+    else delete record.include
+  }
   return { body: JSON.stringify(record), stripped: present }
 }
 
