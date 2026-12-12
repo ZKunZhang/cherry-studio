@@ -9,7 +9,7 @@ vi.mock('@renderer/hooks/useCodeStyle', () => ({
   useCodeStyle: () => ({ activeCodeTheme: 'one-light' })
 }))
 
-import { useRichEditor } from '../useRichEditor'
+import { type UseRichEditorOptions, useRichEditor } from '../useRichEditor'
 
 // Tiptap defers editor destruction; finish it before JSDOM tears down window listeners.
 afterEach(async () => {
@@ -119,6 +119,41 @@ beforeEach(() => {
     if (route === 'file.create_internal_entry') return { ok: true, data: await createInternalEntry(input) }
     if (route === 'file.get_physical_path') return { ok: true, data: await getPhysicalPath(input) }
     return undefined
+  })
+})
+
+describe('useRichEditor table actions', () => {
+  it.each([
+    ['row', 'insertRowBefore', 3, 2],
+    ['row', 'insertRowAfter', 3, 2],
+    ['row', 'deleteRow', 1, 2],
+    ['column', 'insertColumnBefore', 2, 3],
+    ['column', 'insertColumnAfter', 2, 3],
+    ['column', 'deleteColumn', 2, 1]
+  ])('runs the %s menu action %s after the editor is recreated', async (kind, id, rows, columns) => {
+    const onShowTableActionMenu = vi.fn<NonNullable<UseRichEditorOptions['onShowTableActionMenu']>>()
+    const { result, rerender } = renderHook(() => useRichEditor({ onShowTableActionMenu }))
+    const firstEditor = getEditor(result)
+    act(() => firstEditor.destroy())
+    rerender()
+    const editor = getEditor(result)
+    expect(editor).not.toBe(firstEditor)
+    act(() => {
+      editor.commands.insertTable({ rows: 2, cols: 2 })
+    })
+    const table = editor.extensionManager.extensions.find((extension) => extension.name === 'table')!
+    act(() => {
+      const event = { view: editor.view, position: { x: 0, y: 0 } }
+      if (kind === 'row') table.options.onRowActionClick({ ...event, rowIndex: 0 })
+      else table.options.onColumnActionClick({ ...event, colIndex: 0 })
+    })
+
+    const action = onShowTableActionMenu.mock.lastCall?.[0].actions.find((item) => item.id === id)
+    expect(action).toBeDefined()
+    act(() => action!.action())
+    expect(editor.state.doc.firstChild?.childCount).toBe(rows)
+    expect(editor.state.doc.firstChild?.firstChild?.childCount).toBe(columns)
+    await flushFocusTimeout()
   })
 })
 

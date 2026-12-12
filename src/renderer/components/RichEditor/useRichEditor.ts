@@ -10,6 +10,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { loggerService } from '@logger'
 import type { FormattingState } from '@renderer/components/RichEditor/types'
 import { useCodeStyle } from '@renderer/hooks/useCodeStyle'
+import { useLatest } from '@renderer/hooks/useLatest'
 import { ipcApi } from '@renderer/ipc'
 import { toFileUrl } from '@shared/utils/file'
 
@@ -274,10 +275,10 @@ export const useRichEditor = (options: UseRichEditorOptions = {}): UseRichEditor
           }
         },
         onRowActionClick: ({ rowIndex, position }) => {
-          showTableActionMenu('row', rowIndex, position)
+          tableActionMenuRef.current('row', rowIndex, position)
         },
         onColumnActionClick: ({ colIndex, position }) => {
-          showTableActionMenu('column', colIndex, position)
+          tableActionMenuRef.current('column', colIndex, position)
         },
         imageBaseDir,
         enableImageInsertion,
@@ -588,7 +589,7 @@ export const useRichEditor = (options: UseRichEditorOptions = {}): UseRichEditor
   // Show action menu for table rows/columns
   const showTableActionMenu = useCallback(
     (type: 'row' | 'column', index: number, position?: { x: number; y: number }) => {
-      if (!editor) return
+      if (!editor || editor.isDestroyed) return
 
       const actions = [
         {
@@ -643,6 +644,7 @@ export const useRichEditor = (options: UseRichEditorOptions = {}): UseRichEditor
     },
     [editor, onShowTableActionMenu]
   )
+  const tableActionMenuRef = useLatest(showTableActionMenu)
 
   const formattingState = useEditorState({
     editor,
