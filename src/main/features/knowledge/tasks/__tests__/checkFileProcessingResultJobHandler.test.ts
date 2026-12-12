@@ -101,17 +101,19 @@ describe('check-file-processing-result job handler', () => {
     expect(ctx.reportProgress).not.toHaveBeenCalledWith(100, { stage: 'done' })
   })
 
-  it('marks an over-limit PDF failed with manual split guidance and does not index it', async () => {
+  it.each([
+    '该 PDF 超过当前文档解析服务的 1000 页上限，请手动拆分 PDF 后重新添加。',
+    'Local OCR produced no readable text for 1 pages (rendered 1/1, recognized 0/1)'
+  ])('preserves the processor’s reason for a failed PDF without indexing it: %s', async (reason) => {
     const handler = createCheckFileProcessingResultJobHandler(knowledgeLockManager as never, ingestionService)
     knowledgeItemGetByIdMock.mockReturnValue(createFileItem())
-    const pageLimitError = '该 PDF 超过当前文档解析服务的 1000 页上限，请手动拆分 PDF 后重新添加。'
-    getFileProcessingTaskMock.mockResolvedValue(createTask({ status: 'failed', error: pageLimitError }))
+    getFileProcessingTaskMock.mockResolvedValue(createTask({ status: 'failed', error: reason }))
 
     const ctx = createCtx(createCheckPayload())
     await handler.execute(ctx)
 
     expect(knowledgeItemUpdateStatusMock).toHaveBeenCalledWith(FILE_ITEM_ID, 'failed', {
-      error: `File processing task fp-task-1 failed: ${pageLimitError}`
+      error: reason
     })
     expect(knowledgeItemUpdateIndexedRelativePathMock).not.toHaveBeenCalled()
     expect(ingestionService.scheduleIndexing).not.toHaveBeenCalled()
@@ -126,7 +128,7 @@ describe('check-file-processing-result job handler', () => {
     await handler.execute(createCtx(createCheckPayload()))
 
     expect(knowledgeItemUpdateStatusMock).toHaveBeenCalledWith(FILE_ITEM_ID, 'failed', {
-      error: 'File processing task fp-task-1 cancelled: JobManager shutdown'
+      error: 'JobManager shutdown'
     })
     expect(ingestionService.scheduleIndexing).not.toHaveBeenCalled()
   })

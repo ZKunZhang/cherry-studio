@@ -73,7 +73,13 @@ export const getKnowledgeItemFailureReason = (item: Pick<KnowledgeItem, 'error'>
     return t('knowledge.error.empty_indexable_text')
   }
 
-  return item.error
+  // Older failures stored the task UUID alongside the processor diagnostic.
+  return (
+    item.error?.replace(
+      /^File processing task [a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12} (?:failed|cancelled): /i,
+      ''
+    ) ?? null
+  )
 }
 
 export const normalizeKnowledgeError = (error: unknown): Error => {

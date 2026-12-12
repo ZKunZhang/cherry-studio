@@ -39,6 +39,16 @@ describe('getKnowledgeItemFailureReason', () => {
     expect(getKnowledgeItemFailureReason({ error: diagnostic }, t)).toBe(diagnostic)
   })
 
+  it('shows the OCR diagnostic without the task identifier from an existing failed item', () => {
+    const diagnostic = 'Local OCR produced no readable text for 1 pages (rendered 1/1, recognized 0/1)'
+    expect(
+      getKnowledgeItemFailureReason(
+        { error: `File processing task 45f505a3-eda9-4735-977a-450030281b0c failed: ${diagnostic}` },
+        t
+      )
+    ).toBe(diagnostic)
+  })
+
   it('localizes new and persisted legacy empty-text failures', async () => {
     const i18n = createInstance()
     await i18n.init({
