@@ -1123,6 +1123,18 @@ export const remarkLatexMath: Plugin<[], Root> = function remarkLatexMath() {
 
   return (tree, file) => {
     const source = String(file)
+    visit(tree, 'inlineMath', (node, index, parent) => {
+      const start = node.position?.start.offset
+      const end = node.position?.end.offset
+      if (start === undefined || end === undefined || index === undefined || !parent || !/\d/.test(source[end] ?? ''))
+        return
+
+      // A dollar followed by a second amount belongs to the price range.
+      const raw = source.slice(start, end)
+      if (/^\$\d[\d,.]*(?:[ \t]+to[ \t]+|[ \t]*[-–—][ \t]*)\$$/i.test(raw)) {
+        parent.children[index] = { type: 'text', value: raw, position: node.position }
+      }
+    })
     visit(tree, 'link', demoteLinkMath)
     repairSetextEnvironments(tree, source)
     demoteEmbeddedEnvironments(tree, source)

@@ -20,6 +20,22 @@ const components: Partial<Components> = {
 }
 
 describe('AppMarkdown', () => {
+  it.each([false, true])('keeps price ranges literal alongside real math (streaming: %s)', (isStreaming) => {
+    const { container } = render(
+      <AppMarkdown singleDollarMath isStreaming={isStreaming}>
+        {
+          'The price increased from $5 to $10 today. Another price range is $2.50–$3.75.\n\nInline: $E=mc^2$.\n\n$$\nx^2 + y^2 = z^2\n$$'
+        }
+      </AppMarkdown>
+    )
+
+    expect(container.querySelector('p')?.textContent).toBe(
+      'The price increased from $5 to $10 today. Another price range is $2.50–$3.75.'
+    )
+    expect(container.querySelectorAll('.katex')).toHaveLength(2)
+    expect(container.querySelectorAll('.katex-display')).toHaveLength(1)
+  })
+
   it('preserves a code draft when streaming finishes and resets it for another document', async () => {
     const user = userEvent.setup()
     const source = '```text\noriginal\n```'
