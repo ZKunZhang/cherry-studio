@@ -101,10 +101,15 @@ const KnowledgeItemStatusBadge = ({
   if (failureReason) {
     return (
       <NormalTooltip
-        content={failureReason}
+        content={
+          <div className="max-h-(--radix-tooltip-content-available-height) overflow-y-auto overscroll-contain px-3 py-1.5">
+            {failureReason}
+          </div>
+        }
         side="bottom"
         contentProps={{
-          className: 'max-w-72'
+          className: 'max-w-72 p-0',
+          collisionPadding: 4
         }}>
         {content}
       </NormalTooltip>
