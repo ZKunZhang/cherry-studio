@@ -179,6 +179,26 @@ describe('addDirInDirectory', () => {
     expect(existing.has('/default-notes/Projects/Untitled Folder')).toBe(true)
   })
 
+  it('creates a visible folder for a dot-prefixed name without reusing an existing folder', async () => {
+    const directory = '/default-notes/Projects'
+    const existing = new Map([[directory + '/_.NET', ['existing.md']]])
+    checkFileName.mockImplementation(async (dir: string, name: string) => ({
+      safeName: existing.has(`${dir}/${name}`) ? `${name}1` : name
+    }))
+    mkdir.mockImplementation(async (path: string) => {
+      if (!existing.has(path)) existing.set(path, [])
+    })
+
+    await expect(addDirInDirectory('.NET', directory)).resolves.toEqual({
+      path: directory + '/_.NET1',
+      name: '_.NET1'
+    })
+    expect([...existing]).toEqual([
+      [directory + '/_.NET', ['existing.md']],
+      [directory + '/_.NET1', []]
+    ])
+  })
+
   it('propagates the mkdir error from the specified subdirectory', async () => {
     const error = new Error('Permission denied')
     mkdir.mockRejectedValueOnce(error)

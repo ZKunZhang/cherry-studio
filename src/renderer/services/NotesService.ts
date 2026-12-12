@@ -109,7 +109,10 @@ export async function addDirInDirectory(name: string, directory: string): Promis
   if (!basePath) {
     throw new Error('Target notes directory is required')
   }
-  const { safeName } = await window.api.file.checkFileName(basePath, name, false)
+  let { safeName } = await window.api.file.checkFileName(basePath, name, false)
+  if (safeName.startsWith('.')) {
+    safeName = (await window.api.file.checkFileName(basePath, `_${safeName}`, false)).safeName
+  }
   const fullPath = joinPath(basePath, safeName)
   await window.api.file.mkdir(fullPath)
   return { path: fullPath, name: safeName }
