@@ -58,30 +58,36 @@ describe('withReasoningParamFallback', () => {
     expect(baseFetch).toHaveBeenCalledTimes(1)
   })
 
-  it('retries once without reasoning fields when the endpoint rejects them', async () => {
-    const ok = jsonResponse(200, { choices: [] })
-    const baseFetch = vi.fn().mockResolvedValueOnce(badReasoning()).mockResolvedValueOnce(ok)
-    const wrapped = withReasoningParamFallback(baseFetch)
+  it.each(['Invalid reasoning_effort', "The 'reasoning_effort' parameter is not supported by this endpoint."])(
+    'retries once without reasoning fields when the endpoint rejects them: %s',
+    async (message) => {
+      const ok = jsonResponse(200, { choices: [] })
+      const baseFetch = vi
+        .fn()
+        .mockResolvedValueOnce(jsonResponse(400, { error: { message } }))
+        .mockResolvedValueOnce(ok)
+      const wrapped = withReasoningParamFallback(baseFetch)
 
-    const result = await wrapped('https://api.example.com/v1/chat/completions', {
-      method: 'POST',
-      headers: { Authorization: 'Bearer key' },
-      body: JSON.stringify({
-        model: 'gpt-6-luna',
-        messages: [{ role: 'user', content: 'hi' }],
-        reasoning_effort: 'medium'
+      const result = await wrapped('https://api.example.com/v1/chat/completions', {
+        method: 'POST',
+        headers: { Authorization: 'Bearer key' },
+        body: JSON.stringify({
+          model: 'gpt-6-luna',
+          messages: [{ role: 'user', content: 'hi' }],
+          reasoning_effort: 'medium'
+        })
       })
-    })
 
-    expect(result).toBe(ok)
-    expect(baseFetch).toHaveBeenCalledTimes(2)
+      expect(result).toBe(ok)
+      expect(baseFetch).toHaveBeenCalledTimes(2)
 
-    const retryInit = baseFetch.mock.calls[1][1] as RequestInit
-    expect(retryInit.headers).toEqual({ Authorization: 'Bearer key' })
-    const retryBody = JSON.parse(retryInit.body as string)
-    expect(retryBody).toEqual({ model: 'gpt-6-luna', messages: [{ role: 'user', content: 'hi' }] })
-    expect(retryBody).not.toHaveProperty('reasoning_effort')
-  })
+      const retryInit = baseFetch.mock.calls[1][1] as RequestInit
+      expect(retryInit.headers).toEqual({ Authorization: 'Bearer key' })
+      const retryBody = JSON.parse(retryInit.body as string)
+      expect(retryBody).toEqual({ model: 'gpt-6-luna', messages: [{ role: 'user', content: 'hi' }] })
+      expect(retryBody).not.toHaveProperty('reasoning_effort')
+    }
+  )
 
   it('strips the responses-format `reasoning` field as well', async () => {
     const ok = jsonResponse(200, {})
