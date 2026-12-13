@@ -1,0 +1,98 @@
+{
+  "baselineCommit": "17311fd30c165acdfb4aac585046849e0f77e1e8",
+  "fixedCommit": "6836730dea3a823144d6b63db1265bd45aefb09c",
+  "scenario": "Identical synthetic external reference in broken_lookup, plus valid working_lookup. Production middleware and Google adapter; test fetch returns ok; existing NotificationService mock captures actual publish arguments.",
+  "baseline": [
+    {
+      "language": "en-US",
+      "outcome": {
+        "error": {
+          "name": "AI_UnsupportedFunctionalityError",
+          "message": "Google schema conversion only supports references to direct children of root-level $defs or definitions."
+        }
+      },
+      "requestCount": 0,
+      "sentTools": [],
+      "published": []
+    },
+    {
+      "language": "zh-CN",
+      "outcome": {
+        "error": {
+          "name": "AI_UnsupportedFunctionalityError",
+          "message": "Google schema conversion only supports references to direct children of root-level $defs or definitions."
+        }
+      },
+      "requestCount": 0,
+      "sentTools": [],
+      "published": []
+    }
+  ],
+  "fixed": [
+    {
+      "language": "en-US",
+      "outcome": {
+        "text": "ok"
+      },
+      "requestCount": 1,
+      "sentTools": [
+        "working_lookup"
+      ],
+      "published": [
+        {
+          "payload": {
+            "eventKey": "gemini-schema:schema-proof:broken_lookup",
+            "category": "system",
+            "kind": "tool-schema-warning",
+            "title": "Some tools are unavailable",
+            "message": "Gemini cannot use the schema references in these tools: broken_lookup. The conversation will continue without them.",
+            "createdAt": 1797131859013
+          },
+          "options": {
+            "source": "assistant"
+          }
+        }
+      ]
+    },
+    {
+      "language": "zh-CN",
+      "outcome": {
+        "text": "ok"
+      },
+      "requestCount": 1,
+      "sentTools": [
+        "working_lookup"
+      ],
+      "published": [
+        {
+          "payload": {
+            "eventKey": "gemini-schema:schema-proof:broken_lookup",
+            "category": "system",
+            "kind": "tool-schema-warning",
+            "title": "部分工具不可用",
+            "message": "Gemini 无法使用这些工具的架构引用：broken_lookup。对话将不使用这些工具继续进行。",
+            "createdAt": 1797131859021
+          },
+          "options": {
+            "source": "assistant"
+          }
+        }
+      ]
+    }
+  ],
+  "checks": {
+    "baseline": {
+      "filesPassed": 3,
+      "testsPassed": 142
+    },
+    "fixed": {
+      "filesPassed": 3,
+      "testsPassed": 167
+    }
+  },
+  "limits": [
+    "No live Google request or model response; ok is supplied by test transport.",
+    "Captured publish arguments do not establish persistence, delivery, or visible renderer UI.",
+    "No screenshot produced."
+  ]
+}
