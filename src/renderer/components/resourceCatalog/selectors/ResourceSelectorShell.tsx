@@ -279,6 +279,7 @@ function ResourceSelectorOptionRowComponent<T extends ResourceSelectorShellItem>
             if (item.disabled) return
             onFocus(flatIndex)
           },
+          onFocus: () => onFocus(flatIndex),
           className: 'pr-0.5',
           'data-option-row': item.id
         }}
@@ -538,16 +539,23 @@ export function ResourceSelectorShell<T extends ResourceSelectorShellItem>(props
       // oxlint-disable-next-line no-deprecated
       if (event.nativeEvent.isComposing || event.keyCode === 229) return
 
+      const focusedRow = (event.target as HTMLElement).closest<HTMLElement>('[data-option-row]')
+      const focusedIndex = focusedRow ? flatItems.findIndex((item) => item.id === focusedRow.dataset.optionRow) : -1
+      const from = focusedIndex >= 0 ? focusedIndex : activeIndex
+      if (focusedRow && ['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) {
+        searchInputRef.current?.focus()
+      }
+
       switch (event.key) {
         case 'ArrowDown':
           event.preventDefault()
           pendingActiveScrollBlockRef.current = 'nearest'
-          setActiveIndex((index) => step(index < 0 ? -1 : index, 1))
+          setActiveIndex(step(from < 0 ? -1 : from, 1))
           return
         case 'ArrowUp':
           event.preventDefault()
           pendingActiveScrollBlockRef.current = 'nearest'
-          setActiveIndex((index) => step(index < 0 ? flatItems.length : index, -1))
+          setActiveIndex(step(from < 0 ? flatItems.length : from, -1))
           return
         case 'Home':
           if (flatItems.length === 0) return

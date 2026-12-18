@@ -1,4 +1,5 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 
@@ -643,9 +644,16 @@ describe('ResourceSelectorShell', () => {
       requestAnimationFrameSpy.mockRestore()
     })
 
-    it('does not select the active row when pressing Enter on a row action', async () => {
-      const onTogglePin = vi.fn()
+    // Catches keyboard navigation leaving focus on an action for a different resource.
+    it.each([
+      ['{ArrowDown}', 'Gamma', '3'],
+      ['{ArrowUp}', 'Alpha', '1'],
+      ['{Home}', 'Alpha', '1'],
+      ['{End}', 'Epsilon', '5']
+    ])('navigates with %s from a focused action before selecting %s', async (key, name, id) => {
+      const user = userEvent.setup()
       const onChange = vi.fn()
+      const onTogglePin = vi.fn()
       render(
         <ResourceSelectorShell
           trigger={<button type="button">Open</button>}
@@ -658,13 +666,38 @@ describe('ResourceSelectorShell', () => {
         />
       )
       openPopover()
-
-      const pinButton = screen.getAllByRole('button', { name: 'Pin' })[0]
-      pinButton.focus()
-      fireEvent.keyDown(pinButton, { key: 'Enter' })
-
-      await waitFor(() => expect(onChange).not.toHaveBeenCalled())
+      const betaPin = screen.getAllByRole('button', { name: 'Pin' })[1]
+      act(() => betaPin.focus())
+      fireEvent.mouseEnter(getRow('Alpha').closest('[data-option-row]')!)
+      await user.keyboard(key)
+      expect(screen.getByPlaceholderText('Search')).toHaveFocus()
+      expect(getRow(name)).toHaveAttribute('data-active', 'true')
+      await user.keyboard('{Enter}')
+      expect(onChange).toHaveBeenCalledWith(id)
       expect(onTogglePin).not.toHaveBeenCalled()
+    })
+
+    it.each(['{Enter}', ' '])('preserves native pin activation with %s', async (key) => {
+      const user = userEvent.setup()
+      const onChange = vi.fn()
+      const onTogglePin = vi.fn()
+      render(
+        <ResourceSelectorShell
+          trigger={<button type="button">Open</button>}
+          items={ITEMS}
+          pinnedIds={[]}
+          onTogglePin={onTogglePin}
+          labels={LABELS}
+          value={null}
+          onChange={onChange}
+        />
+      )
+      openPopover()
+      const betaPin = screen.getAllByRole('button', { name: 'Pin' })[1]
+      act(() => betaPin.focus())
+      await user.keyboard(key)
+      expect(onTogglePin).toHaveBeenCalledExactlyOnceWith('2')
+      expect(onChange).not.toHaveBeenCalled()
     })
 
     it('closes the popover before running the create action callback', async () => {
