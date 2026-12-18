@@ -775,6 +775,45 @@ describe('ResourceList', () => {
     }
   )
 
+  // Catches a pointer-focused row leaving the listbox arrow keys unreachable.
+  it.each([false, true])('keeps keyboard navigation after clicking a row (draggable %s)', async (draggable) => {
+    const Provider = ResourceList.Provider<TestItem>
+    const user = userEvent.setup()
+    const onSelectItem = vi.fn()
+    const onAction = vi.fn()
+    render(
+      <Provider items={ITEMS} onSelectItem={onSelectItem}>
+        <ResourceList.Frame>
+          <ResourceList.Body<TestItem>
+            draggable={draggable}
+            renderItem={(item) => (
+              <ResourceList.Item item={item}>
+                <span>{item.name}</span>
+                <button type="button" onClick={() => onAction(item.id)}>
+                  {item.name} action
+                </button>
+              </ResourceList.Item>
+            )}
+          />
+        </ResourceList.Frame>
+      </Provider>
+    )
+    const listbox = screen.getByRole('listbox')
+    await user.click(screen.getByText('Alpha'))
+    expect(listbox).toHaveFocus()
+    expect(onSelectItem).toHaveBeenLastCalledWith('alpha')
+    await user.keyboard('{ArrowDown}{Enter}')
+    expect(onSelectItem).toHaveBeenLastCalledWith('beta')
+    const action = screen.getByRole('button', { name: 'Beta action' })
+    await user.click(action)
+    expect(action).toHaveFocus()
+    expect(onAction).toHaveBeenLastCalledWith('beta')
+    await user.keyboard('{ArrowDown}')
+    expect(onSelectItem).toHaveBeenLastCalledWith('beta')
+    await user.keyboard('{Enter}')
+    expect(onAction).toHaveBeenCalledTimes(2)
+  })
+
   it('moves listbox active descendant with keyboard before selecting on Enter', () => {
     const onSelectItem = vi.fn()
     const Provider = ResourceList.Provider<TestItem>

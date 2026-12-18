@@ -461,6 +461,9 @@ function Item<T extends ResourceListItemBase>({
       )}
       onClick={(event) => {
         actions.selectItem(id)
+        if (event.currentTarget === document.activeElement || !event.currentTarget.contains(document.activeElement)) {
+          event.currentTarget.closest<HTMLElement>('[role="listbox"]')?.focus({ preventScroll: true })
+        }
         onClick?.(event)
       }}
       onKeyDown={(event) => {
