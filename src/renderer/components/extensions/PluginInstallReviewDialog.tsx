@@ -58,7 +58,7 @@ export interface PluginInstallReviewContentProps {
 /** Shared summary of skills, MCP servers, stdio command warnings, and diagnostics for a staged plugin preview. */
 export function PluginInstallReviewContent(props: PluginInstallReviewContentProps) {
   return (
-    <ScrollArea className="-mx-1 max-h-[55vh]" contentProps={{ className: 'flex flex-col gap-4 px-1 py-0.5' }}>
+    <ScrollArea className="-mx-1 max-h-[55vh]" contentProps={{ className: 'flex flex-col gap-4 py-0.5 pr-4 pl-1' }}>
       <PluginInstallReviewBody {...props} />
     </ScrollArea>
   )
