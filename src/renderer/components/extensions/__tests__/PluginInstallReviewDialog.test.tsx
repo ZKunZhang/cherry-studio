@@ -31,6 +31,11 @@ describe('PluginInstallReviewDialog', () => {
 
   it.each([
     {
+      server: { type: 'stdio' as const, command: 'node' },
+      badge: 'stdio',
+      endpoint: 'node'
+    },
+    {
       server: { type: 'stdio' as const, command: 'node', args: ['dist/index.js'] },
       badge: 'stdio',
       endpoint: 'node dist/index.js'
@@ -43,6 +48,24 @@ describe('PluginInstallReviewDialog', () => {
       },
       badge: 'stdio',
       endpoint: 'node dist/index.js --config 配置/very-long-directory-name/settings.json'
+    },
+    {
+      server: {
+        type: 'stdio' as const,
+        command: 'node',
+        args: ['dist/index.js', '--config', './Release Documents/Knowledge Base settings.json']
+      },
+      badge: 'stdio',
+      endpoint: "node dist/index.js --config './Release Documents/Knowledge Base settings.json'"
+    },
+    {
+      server: {
+        type: 'stdio' as const,
+        command: '/My Apps/node',
+        args: ['dist/index.js', '', '$HOME/config.json']
+      },
+      badge: 'stdio',
+      endpoint: "'/My Apps/node' dist/index.js '' '$HOME/config.json'"
     },
     {
       server: { type: 'sse' as const, baseUrl: 'https://events.example.org/sse' },
